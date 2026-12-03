@@ -55,9 +55,9 @@ python main.py
 
 | Action                    | Joueur 1                | Joueur 2        |
 |---------------------------|-------------------------|-----------------|
-| Accélérer                 | `Z` (ou `W` en QWERTY)  | `↑`             |
+| Accélérer                 | `Z`                     | `↑`             |
 | Freiner / marche arrière  | `S`                     | `↓`             |
-| Tourner à gauche          | `Q` (ou `A` en QWERTY)  | `←`             |
+| Tourner à gauche          | `Q`                     | `←`             |
 | Tourner à droite          | `D`                     | `→`             |
 | Action supplémentaire *(à préciser)* | `Espace`     | `Entrée`        |
 
@@ -96,7 +96,8 @@ Déposer la carte des terrains `xx_nom.png` dans `assets/tracks/` (et, si besoin
 
 | Membre | Classes / fonctionnalités | Échéance |
 |--------|---------------------------|----------|
-|        |                           |          |
+|Blandine|car.py, input_handler,     |          |
+|        |model                      |          |
 |        |                           |          |
 |        |                           |          |
 
