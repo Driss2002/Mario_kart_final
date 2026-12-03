@@ -1,6 +1,6 @@
 import pygame
 
-WINDOW_WIDTH = 1024
+WINDOW_WIDTH = 1280
 WINDOW_HEIGHT = 768
 FPS = 60#frame per second
 
@@ -9,33 +9,37 @@ GRID_COLS = 16
 GRID_ROWS = 12
 
 #-----Voiture-----
-CAR_ACCELERATION = 0.05
-CAR_ANGLE = 0.1#angle de la voiture avec l'horizontale, en radians
+CAR_ACCELERATION = 2.5# Gain de vitesse par frame
+CAR_ANGLE = 2 #angle de la voiture avec l'horizontale, en radians
 CAR_WIDTH = 30
 CAR_HEIGHT = 50
 
-MAX_SPEED = 100#pixel par frame, vitesse maximale de la voiture
+
+MAX_SPEED = 150      # Vitesse avant l'effet du terrain, en pixels/seconde
 
 #met en correspondance une touche avec une action.
 #ex : {flèche du haut : accélérer, flèche du bas : freiner, d : tourner à droite}
 MAP_1 = {
-    pygame.K_UP:     "accelerate",
-    pygame.K_DOWN:   "decelerate",
-    pygame.K_LEFT:   "left",
-    pygame.K_RIGHT:  "right",
-    pygame.K_SPACE:  "item",
-    pygame.K_ESCAPE: "pause",
-    pygame.K_F11:    "full_screen"
+    pygame.K_z: "accelerate",
+    pygame.K_w: "accelerate",
+    pygame.K_s: "decelerate",
+    pygame.K_q: "left",
+    pygame.K_a: "left",
+    pygame.K_d: "right",
+    pygame.K_SPACE: "item",
 }
 
 MAP_2 = {
-    pygame.K_d:      "right",
-    pygame.K_q:      "left",
-    pygame.K_s:      "decelerate",
-    pygame.K_z:      "accelerate",
-    pygame.K_BREAK:  "item",
-    pygame.K_ESCAPE: "pause",
-    pygame.K_F11:    "full_screen"
+    pygame.K_UP: "accelerate",
+    pygame.K_KP8: "accelerate",
+    pygame.K_DOWN: "decelerate",
+    pygame.K_KP2: "decelerate",
+    pygame.K_LEFT: "left",
+    pygame.K_KP4: "left",
+    pygame.K_RIGHT: "right",
+    pygame.K_KP6: "right",
+    pygame.K_RETURN: "item",
+    pygame.K_KP_ENTER: "item",
 }
 
 class GameState:
@@ -46,6 +50,7 @@ class GameState:
     MENU = "menu"
     RACING = "racing"
     TRACK_SELECT = "track_select"
+    KART_SELECT = "kart_select"
     PAUSE = "pause"
     QUIT = "quit"
 

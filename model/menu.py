@@ -1,6 +1,7 @@
 import os
 from abc import ABC, abstractmethod
 from constants import GameState
+from model.kart_style import KART_STYLES
 
 TRACKS_DIRECTORY = "assets/tracks"
 
@@ -116,13 +117,42 @@ class TrackMenu(Menu):
         super().__init__(game_model, [track_name(n) for n in names])
 
     def select(self):
-        self.game_model.load_circuit(self.tracks[self.selected])#La course est chargée à l'écran suivant
-
+        self.game_model.choose_karts(self)
     def back(self):
         self.game_model.change_state(GameState.MENU)
 
     def preview_path(self):
         return texture_path(self.tracks[self.selected])
+    
+class KartMenu(Menu):
+    def __init__(self, track_menu: TrackMenu):
+        super().__init__(track_menu.game_model, [style.name for style in KART_STYLES])
+        self.track_menu = track_menu
+        self.track_path = track_menu.tracks[track_menu.selected]
+        self.player_id = 1
+        self.first_choice = 0
+
+    @property
+    def title(self):
+        return f"Choix du kart — J{self.player_id}"
+
+    def select(self):
+        if self.player_id == 1:
+            self.first_choice = self.selected
+            self.player_id = 2
+            self.selected = 0
+            return
+
+        self.game_model.kart_choices = (self.first_choice, self.selected)
+        self.game_model.load_circuit(self.track_path)
+
+    def back(self):
+        if self.player_id == 2:
+            self.player_id = 1
+            self.selected = self.first_choice
+        else:
+            self.game_model.state = GameState.TRACK_SELECT
+            self.game_model.menu = self.track_menu
 
 
 class PauseMenu(Menu):

@@ -1,4 +1,4 @@
-# Kart-Engine v2.3
+
 """Convertit une image de terrain en grille de tuiles."""
 
 from pathlib import Path

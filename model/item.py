@@ -12,12 +12,17 @@ class ItemBox:
         self.rect.center = (int(x), int(y))   
 
         # Gestion de l'état du cube
-        self.is_active = True           # Définit sa présence ou non sur le circuit
+        self.is_active = True   
+        self.respawn_player = None        # Définit sa présence ou non sur le circuit
         self.respawn_delay = 5000 # Temps d'attente avant la réapparition (en ms)
 
         # Chargement du sprite de l'item box et redimensionnement (convert_alpha() optimise le rendu avec transparence dans Pygame)
-        raw_image_itembox = pygame.image.load("assets/items/sprite_cube.png").convert_alpha()
-        self.image_itembox = pygame.transform.scale(raw_image_itembox, (size, size))
+        image = pygame.image.load("assets/items/sprite_cube.png").convert_alpha()
+        ratio = 38 / max(image.get_size())
+        self.image_itembox = pygame.transform.smoothscale(
+            image,
+            (round(image.get_width() * ratio), round(image.get_height() * ratio)),
+        )
 
     def collision(self, player, audio_controller=None) -> None:
         """ Gère la collision avec le kart """
@@ -47,8 +52,6 @@ class ItemBox:
                 self.is_active = True
     
     def draw(self, surface: pygame.Surface) -> None:
-        """ Affiche le sprite réduit aux coordonnées du rectangle """
-        if self.is_active: 
-            surface.blit(self.image_itembox, self.rect.topleft)
-            # Affichage du contour de la hitbox pour debug (A RETIRER ENSUITE)
-            pygame.draw.rect(surface, (255, 0, 0), self.rect, 1)
+        if self.is_active:
+            sprite_rect = self.image_itembox.get_rect(center=self.rect.center)
+            surface.blit(self.image_itembox, sprite_rect)

@@ -5,7 +5,7 @@ from constants import (
     GameState
 )
 from model.game_model import GameModel
-
+from model.kart_style import draw_kart
 
 class GameView:
 
@@ -14,6 +14,8 @@ class GameView:
         self.font = pygame.font.SysFont("Arial", 24)
         self.title_font = pygame.font.SysFont("Arial", 52, bold=True)
         self.hint_font = pygame.font.SysFont("Arial", 17)
+        mushroom = pygame.image.load("assets/items/mushroom.png").convert_alpha()
+        self.mushroom_icon = pygame.transform.smoothscale(mushroom, (24, 24))
         self._active_menu = None
         self._menu_opened_at = 0
         self._menu_images = {}
@@ -24,9 +26,9 @@ class GameView:
         self.screen.fill(COLOR_BG)
 
         if model.state == GameState.RACING:
-            self._draw_racing(model)
+            self._draw_racing_fitted(model)
         elif model.state == GameState.PAUSE and model.circuit is not None:
-            self._draw_racing(model)
+            self._draw_racing_fitted(model)
 
         if model.menu is not None:
             self._draw_menu(model)
@@ -127,7 +129,12 @@ class GameView:
                 fade = min(1.0, (now - self._preview_changed_at) / 180)
                 preview.set_alpha(round(255 * fade))
                 self.screen.blit(preview, preview.get_rect(center=frame.center))
-
+        if state == GameState.KART_SELECT:
+            frame = pygame.Rect(438, 72, width - 484, height - 144)
+            pygame.draw.rect(self.screen, (16, 22, 35), frame)
+            sprite = draw_kart(menu.selected, menu.player_id)
+            preview = pygame.transform.smoothscale(sprite, (110, 200))
+            self.screen.blit(preview, preview.get_rect(center=frame.center))
         hint = self.hint_font.render(
             "↑ ↓ Choisir  /  Entrée Valider  /  Échap Retour",
             True,
@@ -151,7 +158,36 @@ class GameView:
                     image, fitted_size
                 )
         return self._menu_images[key]
-    
+
+    def _draw_racing_fitted(self, model: GameModel) -> None:
+        circuit = model.circuit
+        if circuit is None:
+            return
+
+        display = self.screen
+        scene_size = (circuit.pixel_width(), circuit.pixel_height())
+
+        if getattr(self, "_race_surface", None) is None or (
+            self._race_surface.get_size() != scene_size
+        ):
+            self._race_surface = pygame.Surface(scene_size).convert()
+
+        self.screen = self._race_surface
+        try:
+            self._draw_racing(model)
+        finally:
+            self.screen = display
+
+        source_width, source_height = circuit.source_size
+        window_width, window_height = display.get_size()
+        scale = min(window_width / source_width, window_height / source_height)
+        target_size = (
+            round(source_width * scale),
+            round(source_height * scale),
+        )
+
+        scene = pygame.transform.smoothscale(self._race_surface, target_size)
+        display.blit(scene, scene.get_rect(center=display.get_rect().center))
     def _draw_racing(self, model: GameModel) -> None:
 
         circuit = model.circuit
@@ -166,10 +202,12 @@ class GameView:
         else:
             self.screen.blit(model.circuit_texture, (0, 0))
         self._draw_blocks(circuit)
+        for item_box in model.item_boxes:
+            item_box.draw(self.screen)
         for car in model.car:
             surf, rect = car.get_rotated_sprite()
             self.screen.blit(surf, rect)
-            
+
         for index, laps in enumerate(model.completed_laps):
             label = self.font.render(
                 f"J{index + 1} - Tours : {laps}/{circuit.laps}",
@@ -179,6 +217,14 @@ class GameView:
             box = label.get_rect(topleft=(16 + 220 * index, 16)).inflate(16, 10)
             pygame.draw.rect(self.screen, COLOR_BG, box, border_radius=6)
             self.screen.blit(label, label.get_rect(center=box.center))
+            item = model.held_items[index]
+            if item == "Champignon":
+                icon_rect = self.mushroom_icon.get_rect(
+                    topleft=(box.left + 5, box.bottom + 5)
+                )
+                pygame.draw.rect(self.screen, COLOR_BG, icon_rect.inflate(8, 4))
+                self.screen.blit(self.mushroom_icon, icon_rect)
+            
 
         if model.winner is not None:
             label = self.font.render(

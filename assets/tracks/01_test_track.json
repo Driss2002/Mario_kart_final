@@ -2,20 +2,18 @@
     "name": "Test Track",
     "laps": 3,
 
-    "spawns": [
-        {"player_id": 1, "col": 640, "row": 744, "angle": -90},
-        {"player_id": 2, "col": 640, "row": 768, "angle": -90}
-    ],
-
-    "checkpoints": [
-    {"id": 1, "area": [1120, 300, 1185, 325]},
-    {"id": 2, "area": [650, 228, 675, 285]},
-    {"id": 3, "area": [350, 490, 420, 510]}
-    ],
-
-    "finish_line": {
-        "area": [700, 725, 720, 785]
-    },
+  "spawns": [
+  {"player_id": 1, "col": 900, "row": 980, "angle": 0},
+  {"player_id": 2, "col": 900, "row": 1026, "angle": 0}
+],
+"finish_line": {
+  "area": [934, 966, 958, 1039]
+},
+"checkpoints": [
+  {"id": 1, "area": [1498, 392, 1585, 408]},
+  {"id": 2, "area": [917, 286, 933, 373]},
+  {"id": 3, "area": [539, 732, 625, 748]}
+],
 
     "boosts": [
         {"area": [900, 120, 940, 175], "multiplier": 1.5},

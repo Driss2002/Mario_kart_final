@@ -2,41 +2,14 @@
   "name": "Frozen Valley",
   "laps": 3,
   "spawns": [
-    {
-      "player_id": 1,
-      "col": 52,
-      "row": 568,
-      "angle": 180
-    },
-    {
-      "player_id": 2,
-      "col": 103,
-      "row": 568,
-      "angle": 180
-    }
-  ],
-  "checkpoints": [
-    {
-      "id": 1,
-      "area": [
-        699,
-        487,
-        726,
-        522
-      ],
-      "layer": "upper"
-    },
-    {
-      "id": 2,
-      "area": [
-        782,
-        581,
-        809,
-        606
-      ],
-      "layer": "lower"
-    }
-  ],
+  {"player_id": 1, "col": 52, "row": 460, "angle": 90},
+  {"player_id": 2, "col": 103, "row": 460, "angle": 90}
+],
+  
+ "checkpoints": [
+  {"id": 1, "area": [608, 525, 632, 635], "layer": "upper", "line": [[591, 541], [633, 598]]},
+  {"id": 2, "area": [850, 632, 876, 742], "layer": "lower", "line": [[839, 710], [894, 657]]}
+],
   "finish_line": {
     "area": [
       43,
@@ -46,40 +19,15 @@
     ]
   },
   "boosts": [
-    {
-      "area": [
-        551,
-        365,
-        573,
-        383
-      ],
-      "multiplier": 1.5
-    },
-    {
-      "area": [
-        207,
-        285,
-        230,
-        301
-      ],
-      "multiplier": 1.5
-    }
-  ],
+  {"area": [554, 337, 570, 423], "multiplier": 1.5},
+  {"area": [209, 272, 228, 335], "multiplier": 1.5}
+],
+
   "special_blocks": [],
   "item_boxes": [
-    {
-      "x": 1104,
-      "y": 272
-    },
-    {
-      "x": 1259,
-      "y": 737
-    },
-    {
-      "x": 288,
-      "y": 750
-    }
-  ],
+  {"x": 1104, "y": 272},
+  {"x": 288, "y": 750}
+],
   "terrain_detail": "05_frozen_valley_terrain_detail.png",
   "bridge": {
     "overlay": "05_frozen_valley_bridge_overlay.png",

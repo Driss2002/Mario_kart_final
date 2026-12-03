@@ -3,8 +3,8 @@
     "laps": 3,
 
     "spawns": [
-        {"player_id": 1, "col": 611, "row": 710, "angle": -90},
-        {"player_id": 2, "col": 611, "row": 746, "angle": -90}
+        {"player_id": 1, "col": 611, "row": 710, "angle": 0},
+        {"player_id": 2, "col": 611, "row": 746, "angle": 0}
     ],
 
     "checkpoints": [
@@ -22,25 +22,7 @@
         {"area": [950, 490, 990, 540], "multiplier": 1.5}
     ],
 
-    "special_blocks": [
-    {
-        "effect": "direction_lock",
-        "area": [870, 120, 900, 150]
-    },
-    {
-        "effect": "brake_lock",
-        "area": [1300, 570, 1330, 600]
-    },
-    {
-        "effect": "engine_cut",
-        "area": [95, 250, 125, 280]
-    },
-    {
-        "effect": "reset",
-        "area": [480, 710, 510, 740]
-    }
-],
-
+    
     "item_boxes": [
         {"x": 215, "y": 155},
         {"x": 1165, "y": 385},

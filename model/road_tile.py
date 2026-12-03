@@ -37,39 +37,39 @@ class Terrain:
 
 
 class Asphalt(Terrain):
-    """Terrain de route [TERRA-7]"""
+    """Terrain de route"""
 
     def __init__(self):
         super().__init__(traction=1.0,grip=0.95,drift_friction=0.85)
 
 
 class Grass(Terrain):
-    """Terrain d'herbe. [TERRA-7]"""
+    """Terrain d'herbe"""
 
     def __init__(self):
         super().__init__(traction=0.65,grip=0.50,drift_friction=0.70)
 
 
 class Dirt(Terrain):
-    """Terrain de terre. [TERRA-7]"""
+    """Terrain de terre"""
 
     def __init__(self):
         super().__init__(traction=0.55,grip=0.35, drift_friction=0.40)
 
 
 class Ice(Terrain):
-    """Terrain de glace. [TERRA-7]"""
+    """Terrain de glace"""
 
     def __init__(self):
         super().__init__( traction=0.25,grip=0.08,drift_friction=0.02 )
 
 
 class Void(Terrain):
-    """Terrain vide entraînant une réinitialisation. [TERRA-7]"""
+    """Terrain vide entraînant une réinitialisation"""
 
     def __init__(self):
         super().__init__(traction=0.0,grip=0.0,drift_friction=0.0)
 
 
-TERRAIN_CLASSES = { 0: Asphalt,1: Grass,2: None,   # Mur : collision à gérer séparément
+TERRAIN_CLASSES = { 0: Asphalt,1: Grass,2: None,   
     3: Ice,4: Dirt,5: Void}

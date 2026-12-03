@@ -6,8 +6,9 @@ from view.game_view import GameView
 from controller.input_handler import InputHandler
 from controller.audio_controller import AudioController
 
-UP_KEYS = (pygame.K_UP, pygame.K_z)#Les deux joueurs peuvent naviguer dans les menus
-DOWN_KEYS = (pygame.K_DOWN, pygame.K_s)
+
+UP_KEYS = (pygame.K_UP,)
+DOWN_KEYS = (pygame.K_DOWN,)
 
 class GameController:
     """
@@ -48,15 +49,25 @@ class GameController:
                                     la seule à True étant celle corresponant à la touche pressée
         """
         #items ? autres ?
-        if "accelerate" in player_input and player_input["accelerate"] :
-            car.accelerate()
-        elif "decelerate" in player_input and player_input["decelerate"] :
+        braking = player_input.get("decelerate", False)
+        left = player_input.get("left", False)
+        right = player_input.get("right", False)
+
+        car.drifting = braking and (left != right) and car.speed >= 35.0
+
+        if braking:
             car.decelerate()
-        elif "left" in player_input and player_input["left"] :
+        elif player_input.get("accelerate"):
+            car.accelerate()
+        else:
+            car.speed *= 1.0 - car.kart_style.air_drag / c.FPS
+
+        if player_input.get("left"):
             car.turn_left()
-        elif "right" in player_input and player_input["right"] :
+        elif player_input.get("right"):
             car.turn_right()
-        elif "item" in player_input and player_input["item"]:
+
+        if player_input.get("item"):
             car.use_item()
       
         # elif "full_screen" in player_input and player_input["full_screen"]:
@@ -79,6 +90,7 @@ class GameController:
                 self.quit()
 
             elif event.type == pygame.KEYDOWN:
+                print("Touche reçue :", pygame.key.name(event.key), flush=True)
                 self.handle_keydown(event.key)
 
 
@@ -94,6 +106,13 @@ class GameController:
         ----------------
         None
         """ 
+        if self.model.state == c.GameState.RACING:
+            if key == pygame.K_SPACE:
+                self.model.use_held_item(0)
+                return
+            if key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                self.model.use_held_item(1)
+                return
         if self.model.menu is not None:
             self.handle_menu_key(self.model.menu, key)
         elif self.model.state == c.GameState.RACING and key == pygame.K_ESCAPE:
@@ -103,6 +122,10 @@ class GameController:
                 self.model.respawn(0)
             elif key == pygame.K_BACKSPACE:
                 self.model.respawn(1)
+        elif key == pygame.K_SPACE:
+                self.model.use_held_item(0)
+        elif key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                self.model.use_held_item(1)
 
     def handle_menu(self) -> None:
         """
@@ -126,11 +149,12 @@ class GameController:
         ------------------
         None
         """
-        if key in UP_KEYS:
+    def handle_menu_key(self, menu, key: int) -> None:
+        if key in (pygame.K_UP, pygame.K_KP8, pygame.K_z):
             menu.move(-1)
-        elif key in DOWN_KEYS:
+        elif key in (pygame.K_DOWN, pygame.K_KP2, pygame.K_s):
             menu.move(1)
-        elif key == pygame.K_RETURN:
+        elif key in (pygame.K_RETURN, pygame.K_KP_ENTER):
             menu.select()
         elif key == pygame.K_ESCAPE:
             menu.back()
