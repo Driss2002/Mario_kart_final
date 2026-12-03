@@ -2,7 +2,6 @@ import pygame
 import math as m
 import os
 import constants as c
-#from model.tire import Tire
 from model.circuit import Circuit
 from model.road_tile import RoadTile
 from typing import TYPE_CHECKING
@@ -104,18 +103,22 @@ class Car:
         #on n'aligne plus le déplacement avec l'angle de la voiture, mais en fonction du drift :
         #si on tourne à gauche, on veut se déplacer comme si l'angle était plus vers la droite
         #si on tourne à droite, on veut se déplacer comme si l'angle était plus vers la gauche
+        #à faire : ajouter une condition de vitesse de la voiture pour appliquer le drift
         turn_left = (DX>=0 and DY<=0) | (DY>=0 and DX<=0)
         turn_right = (DX>0 and DY>0) | (DX<0 and DY<0)
         angle=self.angle
-        if turn_left :
-            angle = (1-drift)*self.angle
-        elif turn_right :
-            angle = (1+drift)*self.angle
+        if self.speed >= 50:#à voir ce que ça donne et changer peut-être
+            if turn_left :
+                angle = (1-drift)*self.angle
+            elif turn_right :
+                angle = (1+drift)*self.angle
+            
+            self.x += dx(traction,friction,angle,self.speed)
+            self.y += dy(traction,friction,angle,self.speed)
+        else :
+            self.x += DX
+            self.y += DY
         
-        self.x += dx(traction,friction,angle,self.speed)
-        self.y += dy(traction,friction,angle,self.speed)
-        self.x += dx(traction, friction, angle, self.speed)
-        self.y += dy(traction, friction, angle, self.speed)
         if self.speed != 0:
             print(f"vitesse={self.speed:.2f} x={self.x:.2f} y={self.y:.2f}")
 
