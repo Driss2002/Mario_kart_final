@@ -1,0 +1,183 @@
+from pathlib import Path
+from constants import FPS,GameState, GRID_ROWS, GRID_COLS, TILE_SIZE, MAP_1, MAP_2
+from model.menu import MainMenu, TrackMenu, PauseMenu
+import pygame
+
+from constants import GameState, GRID_ROWS, GRID_COLS
+from model.car import Car
+from model.circuit import Circuit
+from model.road_tile import RoadTile
+from tools.track_converter import TERRAIN_NAMES, convert_track
+
+
+DEFAULT_TRACK = Path(__file__).resolve().parents[1] / "assets/tracks/03_mushroom_valley.png"
+
+
+class GameModel:
+
+    def __init__(self):
+        self.circuit: Circuit | None = None
+        self.circuit_texture: pygame.Surface | None = None
+        self.car: list[Car] = []
+        self.keybinds = (MAP_1, MAP_2)
+        self.change_state(GameState.MENU)
+
+    def change_state(self, state: str) -> None:
+        self.state = state
+        menu_classes = {
+            GameState.MENU: MainMenu,
+            GameState.TRACK_SELECT: TrackMenu,
+            GameState.PAUSE: PauseMenu,
+        }
+        menu_class = menu_classes.get(state)
+        self.menu = menu_class(self) if menu_class else None
+
+    def load_circuit(self, track_path: str | Path = DEFAULT_TRACK) -> None:
+        track_path = Path(track_path)
+        image = pygame.image.load(track_path)
+        terrain_grid = convert_track(image)
+        grid = [
+            [RoadTile(col, row, terrain_grid[row][col]) for col in range(GRID_COLS)]
+            for row in range(GRID_ROWS)
+        ]
+        circuit = Circuit(grid)
+        config = track_path.with_suffix(".json")
+        if config.is_file():
+            circuit.load_blocks(config, image.get_size())
+        texture = track_path.with_name(f"{track_path.stem}_texture.png")
+        self.circuit_texture = (
+            pygame.transform.smoothscale(
+                pygame.image.load(texture), (circuit.pixel_width(), circuit.pixel_height())
+            )
+            if texture.is_file()
+            else None
+        )
+        self.circuit = circuit
+        self.spawn_car()
+        self.completed_laps = [0 for _ in self.car]
+        self.passed_checkpoints = [set() for _ in self.car]
+        self.winner = None
+        self.special_effects = [set() for _ in self.car]
+        self.special_rects = [
+            (self._race_rect(block["area"]), block["effect"])
+            for block in circuit.special_areas
+        ]
+        self.respawn_positions = [(car.x, car.y, car.angle) for car in self.car]
+        self.boost_frames = [0 for _ in self.car]
+        self.boost_factors = [1.0 for _ in self.car]
+        self.boost_rects = [
+            (self._race_rect(boost["area"]), boost["multiplier"])
+            for boost in circuit.boost_areas
+        ]
+
+        self.checkpoint_rects = {
+            checkpoint["id"]: self._race_rect(checkpoint["area"])
+            for checkpoint in circuit.checkpoint_areas
+        }
+        self.finish_rect = (
+            self._race_rect(circuit.finish_area) if circuit.finish_area else None
+        )
+        self.change_state(GameState.RACING)
+
+    def count_terrains(self) -> dict[str, int]:
+        if self.circuit is None:
+            return {}
+        counts = dict.fromkeys(TERRAIN_NAMES, 0)
+        for row in self.circuit.grid:
+            for tile in row:
+                counts[TERRAIN_NAMES[tile.road_type]] += 1
+        return counts
+
+    def spawn_car(self) -> None:
+        positions = self.circuit.get_start_positions()
+        self.car = []
+
+        for player_id in (1, 2):
+            x, y, angle = positions.get(
+                player_id,
+                ((6 + player_id) * TILE_SIZE + TILE_SIZE // 2, TILE_SIZE + TILE_SIZE // 2, 0),
+            )
+            car = Car(int(x // TILE_SIZE), int(y // TILE_SIZE), angle, self)
+            car.x, car.y = x, y
+            self.car.append(car)
+
+    
+    
+    def _race_rect(self, area):
+        left, top = self.circuit.project_point(*area[:2])
+        right, bottom = self.circuit.project_point(*area[2:])
+        return pygame.Rect(left, top, right - left + 1, bottom - top + 1)
+
+    def respawn(self, index: int) -> None:
+        if self.state != GameState.RACING or self.winner is not None:
+            return
+
+        car = self.car[index]
+        car.x, car.y, car.angle = self.respawn_positions[index]
+        car.speed = 0.0
+        self.boost_frames[index] = 0
+
+    def update(self, audio_handler=None) -> None:
+        if self.state != GameState.RACING or self.circuit is None:
+            return
+        if self.winner is not None:
+            return
+
+        for index, car in enumerate(self.car):
+            before = (int(car.x), int(car.y))
+
+            if self.boost_frames[index] > 0:
+                normal_speed = car.speed
+                car.speed *= self.boost_factors[index]
+                self.boost_frames[index] -= 1
+                try:
+                    car.update_position()
+                finally:
+                    car.speed = normal_speed
+            else:
+                car.update_position()
+
+            tile = self.circuit.get_tile_at_pixel(car.x, car.y)
+            if tile is None or tile.road_type == 5:
+                self.respawn(index)
+                continue
+
+            after = (int(car.x), int(car.y))
+            if before == after:
+                continue
+
+            effects = self.special_effects[index]
+            for rect, effect in self.special_rects:
+                if not rect.collidepoint(before) and rect.clipline(before, after):
+                    if effect == "reset":
+                        effects.clear()
+                    else:
+                        effects.add(effect)
+
+            passed = self.passed_checkpoints[index]
+            for checkpoint_id, rect in self.checkpoint_rects.items():
+                if rect.clipline(before, after):
+                    if checkpoint_id not in passed and tile.terrain is not None:
+                        self.respawn_positions[index] = (car.x, car.y, car.angle)
+                    if not rect.collidepoint(before):
+                        effects.clear()
+                    passed.add(checkpoint_id)
+
+            for rect, multiplier in self.boost_rects:
+                if not rect.collidepoint(before) and rect.clipline(before, after):
+                    self.boost_frames[index] = FPS
+                    self.boost_factors[index] = multiplier
+                    break
+
+            finish = self.finish_rect
+            if (
+                finish is not None
+                and not finish.collidepoint(before)
+                and finish.clipline(before, after)
+                and passed == self.checkpoint_rects.keys()
+            ):
+                self.completed_laps[index] += 1
+                passed.clear()
+                if self.completed_laps[index] >= self.circuit.laps:
+                    self.winner = index + 1
+                    break

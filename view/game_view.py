@@ -1,0 +1,357 @@
+import pygame
+from constants import (
+    WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE,
+    COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,
+    GameState
+)
+from model.game_model import GameModel
+
+
+class GameView:
+
+    def __init__(self, screen: pygame.Surface):
+        self.screen = screen
+        self.font = pygame.font.SysFont("Arial", 24)
+        self.title_font = pygame.font.SysFont("Arial", 52, bold=True)
+        self.hint_font = pygame.font.SysFont("Arial", 17)
+        self._active_menu = None
+        self._menu_opened_at = 0
+        self._menu_images = {}
+        self._selected_preview = None
+        self._preview_changed_at = 0
+
+    def draw(self, model: GameModel) -> None:
+        self.screen.fill(COLOR_BG)
+
+        if model.state == GameState.RACING:
+            self._draw_racing(model)
+        elif model.state == GameState.PAUSE and model.circuit is not None:
+            self._draw_racing(model)
+
+        if model.menu is not None:
+            self._draw_menu(model)
+        else:
+            self._active_menu = None
+
+        pygame.display.flip()
+
+    def _draw_menu(self, model: GameModel) -> None:
+        menu = model.menu
+        state = model.state
+        width, height = self.screen.get_size()
+        now = pygame.time.get_ticks()
+
+        if menu is not self._active_menu:
+            self._active_menu = menu
+            self._menu_opened_at = now
+            self._selected_preview = None
+
+        progress = min(1.0, (now - self._menu_opened_at) / 240)
+        slide = round(24 * (1 - progress) ** 3)
+
+        choosing_track = state == GameState.TRACK_SELECT
+        paused = state == GameState.PAUSE
+
+        if paused:
+            veil = pygame.Surface((width, height), pygame.SRCALPHA)
+            veil.fill((9, 12, 22, 185))
+            self.screen.blit(veil, (0, 0))
+
+            panel = pygame.Rect(0, 0, 420, 312)
+            panel.center = (width // 2, height // 2 + slide)
+            pygame.draw.rect(self.screen, (19, 25, 39), panel)
+            pygame.draw.rect(self.screen, (71, 84, 108), panel, width=2)
+            left, top = panel.left + 32, panel.top + 26
+            button_width = panel.width - 64
+        else:
+            background_path = "assets/tracks/03_mushroom_valley_texture.png"
+            background = self._menu_image(background_path, (width, height))
+            if background is not None:
+                self.screen.blit(background, background.get_rect(
+                    center=(width // 2, height // 2)
+                ))
+
+            shade = pygame.Surface((width, height), pygame.SRCALPHA)
+            shade.fill((9, 12, 22, 174 if choosing_track else 65))
+            pygame.draw.rect(shade, (12, 17, 29, 238), (0, 0, 410, height))
+            self.screen.blit(shade, (0, 0))
+
+            left, top = 46 - slide, 94
+            button_width = 318
+
+        accent = (255, 204, 67)
+        pygame.draw.rect(self.screen, accent, (left, top, 48, 4))
+
+        title_text = "Choix du circuit" if choosing_track else menu.title
+        title_font = self.font if choosing_track else self.title_font
+        title = title_font.render(title_text, True, (247, 249, 255))
+        if title.get_width() > button_width:
+            scale = button_width / title.get_width()
+            title = pygame.transform.smoothscale(
+                title, (button_width, round(title.get_height() * scale))
+            )
+        title.set_alpha(round(255 * progress))
+        self.screen.blit(title, (left, top + 18))
+
+        first_button_y = top + (68 if choosing_track else 88)
+        for index, option in enumerate(menu.options):
+            button = pygame.Rect(
+                left, first_button_y + index * 56, button_width, 44
+            )
+            selected = index == menu.selected
+            fill = (41, 52, 74) if selected else (23, 31, 48)
+            border = accent if selected else (69, 82, 105)
+
+            pygame.draw.rect(self.screen, fill, button, border_radius=4)
+            pygame.draw.rect(self.screen, border, button, width=1, border_radius=4)
+            if selected:
+                pygame.draw.rect(
+                    self.screen, accent, (button.left, button.top, 4, button.height)
+                )
+
+            label = self.font.render(option, True, (247, 249, 255))
+            self.screen.blit(label, label.get_rect(midleft=(button.left + 18, button.centery)))
+
+        if choosing_track and menu.tracks:
+            preview_path = menu.preview_path()
+            if preview_path != self._selected_preview:
+                self._selected_preview = preview_path
+                self._preview_changed_at = now
+
+            frame = pygame.Rect(438, 72, width - 484, height - 144)
+            pygame.draw.rect(self.screen, (16, 22, 35), frame)
+            pygame.draw.rect(self.screen, (88, 104, 130), frame, width=2)
+
+            preview = self._menu_image(preview_path, frame.inflate(-22, -22).size)
+            if preview is not None:
+                fade = min(1.0, (now - self._preview_changed_at) / 180)
+                preview.set_alpha(round(255 * fade))
+                self.screen.blit(preview, preview.get_rect(center=frame.center))
+
+        hint = self.hint_font.render(
+            "↑ ↓ Choisir  /  Entrée Valider  /  Échap Retour",
+            True,
+            (191, 201, 219),
+        )
+        hint_y = panel.bottom - 34 if paused else height - 48
+        self.screen.blit(hint, (left, hint_y))
+
+    def _menu_image(self, path, size):
+        """Charge et redimensionne une image de menu en gardant ses proportions."""
+        key = (path, size)
+        if key not in self._menu_images:
+            try:
+                image = pygame.image.load(path).convert()
+            except (OSError, pygame.error):
+                self._menu_images[key] = None
+            else:
+                bounds = pygame.Rect((0, 0), size)
+                fitted_size = image.get_rect().fit(bounds).size
+                self._menu_images[key] = pygame.transform.smoothscale(
+                    image, fitted_size
+                )
+        return self._menu_images[key]
+    
+    def _draw_racing(self, model: GameModel) -> None:
+
+        circuit = model.circuit
+        if circuit is None:
+            return
+        if model.circuit_texture is None:
+            for row in circuit.grid:
+                for tile in row:
+                    self.screen.blit(
+                        tile.get_sprite(), (tile.col * TILE_SIZE, tile.row * TILE_SIZE)
+                    )
+        else:
+            self.screen.blit(model.circuit_texture, (0, 0))
+        self._draw_blocks(circuit)
+        for car in model.car:
+            surf, rect = car.get_rotated_sprite()
+            self.screen.blit(surf, rect)
+            
+        for index, laps in enumerate(model.completed_laps):
+            label = self.font.render(
+                f"J{index + 1} - Tours : {laps}/{circuit.laps}",
+                True,
+                COLOR_TEXT,
+            )
+            box = label.get_rect(topleft=(16 + 220 * index, 16)).inflate(16, 10)
+            pygame.draw.rect(self.screen, COLOR_BG, box, border_radius=6)
+            self.screen.blit(label, label.get_rect(center=box.center))
+
+        if model.winner is not None:
+            label = self.font.render(
+                f"Joueur {model.winner} gagne ! Échap pour le menu pause",
+                True,
+                COLOR_TEXT,
+            )
+            box = label.get_rect(center=self.screen.get_rect().center).inflate(36, 24)
+            pygame.draw.rect(self.screen, COLOR_BG, box, border_radius=8)
+            self.screen.blit(label, label.get_rect(center=box.center))
+
+    def _area_to_rect(self, circuit, area):
+        """Convertit les coordonnées de la carte en rectangle à afficher."""
+        left, top = circuit.project_point(*area[:2])
+        right, bottom = circuit.project_point(*area[2:])
+        return pygame.Rect(left, top, right - left + 1, bottom - top + 1)
+
+    def _draw_finish_line(self, circuit):
+        """Dessine la ligne d'arrivée en damier."""
+
+        if circuit.finish_area is None:
+            return
+
+        rect = self._area_to_rect(circuit, circuit.finish_area)
+        square_size = 8
+
+        for y in range(rect.top, rect.bottom, square_size):
+            for x in range(rect.left, rect.right, square_size):
+
+                i = (x - rect.left) // square_size
+                j = (y - rect.top) // square_size
+
+                color = (245, 245, 245) if (i + j) % 2 == 0 else (20, 20, 20)
+
+                square = pygame.Rect(
+                    x, y,
+                    min(square_size, rect.right - x),
+                    min(square_size, rect.bottom - y)
+                )
+
+                pygame.draw.rect(self.screen, color, square)
+
+    def _draw_flag(self, x, y, number):
+        """Dessine un drapeau numéroté."""
+
+        # Ombre et pied du drapeau
+        pygame.draw.ellipse(
+            self.screen, (50, 50, 50),
+            (x - 7, y - 3, 14, 6)
+        )
+
+        # Mât
+        pygame.draw.line(
+            self.screen, (230, 230, 230),
+            (x, y), (x, y - 30), 4
+        )
+
+        # Drapeau jaune
+        points = [
+            (x, y - 30),
+            (x + 32, y - 20),
+            (x, y - 10)
+        ]
+
+        pygame.draw.polygon(
+            self.screen, (255, 215, 40), points
+        )
+
+        pygame.draw.polygon(
+            self.screen, (100, 75, 15), points, 2
+        )
+
+        # Numéro du checkpoint
+        label = self.font.render(
+            str(number), True, (30, 30, 30)
+        )
+
+        self.screen.blit(label, (x + 4, y - 29))
+
+    def _draw_checkpoints(self, circuit):
+        """Affiche les points de passage et leurs drapeaux."""
+
+        for checkpoint in circuit.checkpoint_areas:
+
+            rect = self._area_to_rect(circuit, checkpoint["area"])
+            number = checkpoint["id"]
+
+            # Zone de passage semi-transparente
+            zone = pygame.Surface(rect.size, pygame.SRCALPHA)
+            zone.fill((255, 215, 40, 55))
+            self.screen.blit(zone, rect.topleft)
+
+            # Adaptation à l'orientation du checkpoint
+            if rect.height >= rect.width:
+                positions = [
+                    (rect.centerx, rect.top),
+                    (rect.centerx, rect.bottom - 1)
+                ]
+            else:
+                positions = [
+                    (rect.left, rect.centery),
+                    (rect.right - 1, rect.centery)
+                ]
+
+            for x, y in positions:
+                self._draw_flag(x, y, number)
+
+    def _draw_boosts(self, circuit):
+        """Dessine les plaques d'accélération."""
+
+        for boost in circuit.boost_areas:
+
+            rect = self._area_to_rect(circuit, boost["area"])
+
+            pygame.draw.rect(
+                self.screen, (220, 125, 25),
+                rect, border_radius=4
+            )
+
+            pygame.draw.rect(
+                self.screen, (255, 220, 60),
+                rect, 3, border_radius=4
+            )
+
+            for i in range(1, 4):
+
+                y = rect.top + i * rect.height // 4
+
+                pygame.draw.line(
+                    self.screen, (255, 240, 150),
+                    (rect.left + 5, y),
+                    (rect.right - 5, y),
+                    4
+                )
+
+    def _draw_blocks(self, circuit):
+        """Affiche les blocs visibles du circuit."""
+
+        self._draw_finish_line(circuit)
+        self._draw_checkpoints(circuit)
+        self._draw_boosts(circuit)
+        self._draw_special_blocks(circuit)
+
+    def _draw_special_blocks(self, circuit):
+        """Dessine les blocs à effet spécial."""
+
+        styles = {
+            "direction_lock": ((40, 120, 220), "↔"),
+            "brake_lock": ((210, 50, 50), "B"),
+            "engine_cut": ((140, 65, 200), "M"),
+            "reset": ((35, 160, 85), "R")
+        }
+
+        for special in circuit.special_areas:
+
+            rect = self._area_to_rect(circuit, special["area"])
+            color, symbol = styles[special["effect"]]
+
+            pygame.draw.rect(
+                self.screen, color, rect,
+                border_radius=4
+            )
+
+            pygame.draw.rect(
+                self.screen, (255, 255, 255),
+                rect, 2, border_radius=4
+            )
+
+            label = self.font.render(
+                symbol, True, (255, 255, 255)
+            )
+
+            self.screen.blit(
+                label,
+                label.get_rect(center=rect.center)
+            )

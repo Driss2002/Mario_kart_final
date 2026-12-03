@@ -1,0 +1,82 @@
+{
+  "name": "Village des Aurores",
+  "laps": 3,
+  "spawns": [
+  {"player_id": 1, "col": 552, "row": 654, "angle": 180},
+  {"player_id": 2, "col": 552, "row": 687, "angle": 180}
+],
+  
+  "checkpoints": [
+    {
+      "id": 1,
+      "area": [
+        66,
+        517,
+        125,
+        530
+      ]
+    },
+    {
+      "id": 2,
+      "area": [
+        387,
+        131,
+        402,
+        167
+      ]
+    },
+    {
+      "id": 3,
+      "area": [
+        899,
+        548,
+        954,
+        560
+      ]
+    }
+  ],
+  "finish_line": {
+    "area": [
+      456,
+      646,
+      475,
+      695
+    ]
+  },
+  "boosts": [
+    {
+      "area": [
+        232,
+        653,
+        272,
+        686
+      ],
+      "multiplier": 1.5
+    },
+    {
+      "area": [
+        851,
+        134,
+        885,
+        163
+      ],
+      "multiplier": 1.5
+    }
+  ],
+  "special_blocks": [],
+  "item_boxes": [
+    {
+      "x": 180,
+      "y": 442
+    },
+    {
+      "x": 515,
+      "y": 171
+    },
+    {
+      "x": 932,
+      "y": 492
+    }
+  ],
+  "occlusion_overlay": "06_village_des_aurores_occlusion.png"
+}

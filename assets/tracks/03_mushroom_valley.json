@@ -1,0 +1,49 @@
+{
+    "name": "Mushroom Valley",
+    "laps": 3,
+
+    "spawns": [
+        {"player_id": 1, "col": 611, "row": 710, "angle": -90},
+        {"player_id": 2, "col": 611, "row": 746, "angle": -90}
+    ],
+
+    "checkpoints": [
+    {"id": 1, "area": [1080, 340, 1190, 350]},
+    {"id": 2, "area": [620, 210, 630, 290]},
+    {"id": 3, "area": [360, 580, 450, 590]}
+    ],
+
+    "finish_line": {
+        "area": [672, 685, 702, 775]
+    },
+
+    "boosts": [
+        {"area": [285, 290, 325, 350], "multiplier": 1.5},
+        {"area": [950, 490, 990, 540], "multiplier": 1.5}
+    ],
+
+    "special_blocks": [
+    {
+        "effect": "direction_lock",
+        "area": [870, 120, 900, 150]
+    },
+    {
+        "effect": "brake_lock",
+        "area": [1300, 570, 1330, 600]
+    },
+    {
+        "effect": "engine_cut",
+        "area": [95, 250, 125, 280]
+    },
+    {
+        "effect": "reset",
+        "area": [480, 710, 510, 740]
+    }
+],
+
+    "item_boxes": [
+        {"x": 215, "y": 155},
+        {"x": 1165, "y": 385},
+        {"x": 1250, "y": 690}
+    ]
+}
