@@ -2,7 +2,6 @@ import pygame
 import math as m
 import os
 import constants as c
-#from model.tire import Tire
 from model.circuit import Circuit
 from model.road_tile import RoadTile , TERRAIN_INSTANCES
 from typing import TYPE_CHECKING
@@ -15,11 +14,11 @@ if TYPE_CHECKING:
 #plus la traction est grande, plus il est facile d'accélérer
 def dx(traction,friction,angle,speed):
     angle = m.radians(angle)
-    return traction*m.cos(angle)*speed*(1-friction)/c.FPS
+    return traction*m.cos(angle)*speed*(1-friction)
 
 def dy(traction,friction,angle,speed):
     angle = m.radians(angle)
-    return traction*m.sin(angle)*speed*(1-friction)/c.FPS
+    return traction*m.sin(angle)*speed*(1-friction)
 
 class Car:
     """
@@ -59,24 +58,31 @@ class Car:
         Met à jour la vitesse de la voiture après accélération 
         en appuyant sur la touche du clavier correspondante
         """
-        step = c.CAR_ACCELERATION * self.kart_style.acceleration
-        self.speed = min(c.MAX_SPEED, self.speed + step)
-    #à faire : toutes les autres actions
+        k = self.kart_style.acceleration
+        self.speed += k*c.CAR_ACCELERATION if self.speed + k*c.CAR_ACCELERATION <= c.MAX_SPEED else 0
     
     def decelerate(self) -> None:
-        brake_step = 4.0
-        if self.drifting:
-            brake_step *= 0.45
-
-        self.speed = max(0.0, self.speed - brake_step)
+        """
+        Met à jour la vitesse de la voiture après décélération
+        en appuyant sur la touche de clavier correspondante
+        """
+        k = self.kart_style.acceleration
+        self.speed -= k*c.CAR_ACCELERATION if self.speed - k*c.CAR_ACCELERATION > -c.MAX_SPEED else 0
     
     def turn_left(self) -> None:
+        """
+        Met à jour l'angle de la voiture quand le joueur tourne à gauche
+        """
         self.angle -= c.CAR_ANGLE * self.kart_style.steering
 
     def turn_right(self) -> None:
+        """
+        Met à jour l'angle de la voiture quand le joueur tourne à droite
+        """
         self.angle += c.CAR_ANGLE * self.kart_style.steering
         
     def use_item(self) -> None:
+        #à faire
         None
 
     def update_position(self, *, under_bridge: bool = False) -> None:
@@ -86,27 +92,38 @@ class Car:
         if terrain is None:
             self.velocity.update(0, 0)
             return
-        angle = m.radians(self.angle)
-        direction = pygame.Vector2(m.cos(angle), m.sin(angle))
-
-        terrain_factor = terrain.traction * (1.0 - 0.25 * terrain.drift_friction)
-        target_velocity = direction * (self.speed * terrain_factor)
-
-        # Sur la glace, la vitesse suit le volant plus lentement.
-        response = 0.015 + 0.40 * terrain.grip ** 2 * self.kart_style.grip
-        if self.drifting:
-            response *= 0.35
-
-        self.velocity = self.velocity.lerp(target_velocity, response)
-
         circuit = self.model.circuit
-        next_x = self.x + self.velocity.x / c.FPS
-        next_y = self.y + self.velocity.y / c.FPS
-        if circuit.get_terrain_at(next_x, next_y, under_bridge=under_bridge) == c.MUR:
+        ground_type = terrain
+        friction = ground_type.friction
+        traction = ground_type.grip
+        drift = ground_type.drift
+        
+        # (rot_sprite,rect) = self.get_rotated_sprite()
+        # self.sprite = rot_sprite
+        
+        DX = dx(traction,friction,self.angle,self.speed)
+        DY = dy(traction,friction,self.angle,self.speed)
+        
+        #plus le drift est grand, plus il est facile de déraper
+        #on n'aligne plus le déplacement avec l'angle de la voiture, mais en fonction du drift :
+        #si on tourne à gauche, on veut se déplacer comme si l'angle était plus vers la droite
+        #si on tourne à droite, on veut se déplacer comme si l'angle était plus vers la gauche
+        turn_left = (DX>=0 and DY<=0) | (DY>=0 and DX<=0)
+        turn_right = (DX>0 and DY>0) | (DX<0 and DY<0)
+        if turn_left :
+            angle = (1-drift)*self.angle
+        elif turn_right :
+            angle = (1+drift)*self.angle
+        
+        self.x += dx(traction,friction,angle,self.speed)
+        self.y += dy(traction,friction,angle,self.speed)
+        next_x, next_y = self.x, self.y
+
+        if circuit.get_terrain_at(next_x, next_y, under_bridge=under_bridge) == c.MUR :
             # Petit recul, seulement si le kart reste sur un terrain roulable.
-            recoil = -self.velocity.normalize() * 3.0
-            back_x = self.x + recoil.x
-            back_y = self.y + recoil.y
+            recoil = -self.speed * 3.0
+            back_x = self.x + recoil
+            back_y = self.y + recoil
             back_terrain = circuit.get_terrain_at(back_x, back_y, under_bridge=under_bridge)
 
             if back_terrain in TERRAIN_INSTANCES and back_terrain != c.VIDE:

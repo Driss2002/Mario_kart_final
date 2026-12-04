@@ -9,13 +9,13 @@ GRID_COLS = 16
 GRID_ROWS = 12
 
 #-----Voiture-----
-CAR_ACCELERATION = 2.5# Gain de vitesse par frame
-CAR_ANGLE = 2 #angle de la voiture avec l'horizontale, en radians
+CAR_ACCELERATION = 0.5# Gain de vitesse par frame
+CAR_ANGLE = 5 #angle de la voiture avec l'horizontale, en degres
 CAR_WIDTH = 30
 CAR_HEIGHT = 50
 
 
-MAX_SPEED = 150      # Vitesse avant l'effet du terrain, en pixels/seconde
+MAX_SPEED = 500      # Vitesse avant l'effet du terrain, en pixels/seconde
 
 #met en correspondance une touche avec une action.
 #ex : {flèche du haut : accélérer, flèche du bas : freiner, d : tourner à droite}
@@ -56,8 +56,9 @@ class GameState:
 
 #----- Terrains -----
 #types de terrains
-GROUND_TYPES = ["route","herbe","glace","terre","mur","vide"]
+GROUND_TYPES = {"route":0,"herbe":1,"glace":3,"terre":4,"mur":2,"vide":5,"marqueur":6}
 # Indices des types de terrain (même ordre que la liste TERRAIN_REFERENCES ci-dessous)
+
 PISTE = 0
 HERBE = 1
 MUR = 2
@@ -69,13 +70,13 @@ MARQUEUR = 6   # rouge pur présent dans l'image du circuit 01 (marqueur de dess
 # Pour chaque type : (nom, couleur de référence dans les images, couleur vive de débogage)
 # L'indice dans cette liste = le numéro du terrain (PISTE = 0, HERBE = 1, ...)
 TERRAIN_REFERENCES = [
-    ("Piste",    (48, 48, 48),   (255, 255, 255)),
-    ("Herbe",    (0, 255, 0),    (0, 255, 0)),
-    ("Mur",      (127, 51, 0),   (255, 140, 0)),
-    ("Glace",    (0, 255, 255),  (0, 200, 255)),
-    ("Terre",    (197, 139, 67), (255, 255, 0)),
-    ("Vide",     (16, 16, 37),   (255, 0, 255)),
-    ("Marqueur", (255, 0, 0),    (255, 0, 0)),]
+    ("route",    (48, 48, 48),   (255, 255, 255)),
+    ("herbe",    (0, 255, 0),    (0, 255, 0)),
+    ("mur",      (127, 51, 0),   (255, 140, 0)),
+    ("glace",    (0, 255, 255),  (0, 200, 255)),
+    ("terre",    (197, 139, 67), (255, 255, 0)),
+    ("vide",     (16, 16, 37),   (255, 0, 255)),
+    ("marqueur", (255, 0, 0),    (255, 0, 0)),]
 
 #coefficients de traction pour différents types de terrain : 
 # très bas pour la glace, haut pour la route où on adhère bien
@@ -85,18 +86,10 @@ TERRAIN_REFERENCES = [
 TRACTION_COEFF = {"route": 1., "herbe": 0.65, "terre":0.55, "glace":0.25, "vide":0., "mur":0.4}
 #coefficients de dérapage pour différents types de terrain :
 #très bas pour la route, très haut pour la glace
-DRIFT_COEFF = {"route": 0.1, "glace": 0.92, "herbe": 0.5, "terre":0.65, "vide":0., "mur":0.05}
+DRIFT_COEFF = {"route": 0.05, "glace": 0.92, "herbe": 0.2, "terre":0.35, "vide":0., "mur":0.05}
 #coefficients de frottements pour différents types de terrains :
 #très bas pour la glace où on glisse, très haut pour la route ou l'herbe
-FRICTION_COEFFS = {"route":0.85 , "herbe":0.7, "mur":0.05, "glace":0.4, "terre": 0.4, "vide":0.}
-
-#Coefficients de la Magic Tire Equation
-PACEJKA_B_LONG = 10
-PACEJKA_C_LONG = 1.4
-PACEJKA_E_LONG = -1
-PACEJKA_B_LAT = 10
-PACEJKA_C_LAT = 1.3 #palier à environ 0.89 du pic
-PACEJKA_E_LAT = -2.2 #place le pic à un glissement d'environ 0.15, comme en longitudinal
+FRICTION_COEFFS = {"route":0.3 , "herbe":0.2, "mur":0.05, "glace":0.05, "terre": 0.35, "vide":0.}
 
 # --- Couleurs UI ---
 COLOR_BG = (15, 15, 25)

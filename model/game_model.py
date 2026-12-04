@@ -1,10 +1,8 @@
 from pathlib import Path
 from constants import FPS,GameState, GRID_ROWS, GRID_COLS, TILE_SIZE, MAP_1, MAP_2,VIDE,MUR
-from model.menu import MainMenu, TrackMenu, PauseMenu
+from model.menu import Menu,MainMenu, TrackMenu, PauseMenu, KartMenu
 import pygame
-from model.menu import KartMenu, MainMenu, TrackMenu, PauseMenu
 from model.kart_style import KART_STYLES, draw_kart
-from constants import GameState, GRID_ROWS, GRID_COLS
 from model.car import Car
 from model.circuit import Circuit
 from model.road_tile import RoadTile
@@ -15,17 +13,47 @@ DEFAULT_TRACK = Path(__file__).resolve().parents[1] / "assets/tracks/03_mushroom
 
 
 class GameModel:
+    """
+    Représente la gestion d'une course : quel circuit on a choisi, quelle voiture, où elle commence, etc.
+    
+    Attributes
+    ----------------
+    car:Car --> la voiture choisie
+    circuit:Circuit --> le circuit choisi
+    circuit_texture:pygame.Surface --> la texture du terrain du circuit ?
+                                    pourquoi c'est pas dans le circuit ?
+    debug_terrain:bool --> ???
+    keybinds: list[dict[pygame.key.keycode: str]] --> les touches allouées à chaque joueur pour jouer
+    kart_choices:tuple[int,int] --> le type de voiture de chaque joueur
+    menu:Menu --> le menu actuel, peut être le principal si pas encore dans une partie, 
+                le menu des choix de circuit, le menu de la partie,...
+    state:str --> La page du jeu à laquelle on se trouve : peut être "Menu", "Loading", "Pause", 
+                        ou autres (voir constants.py classe GameState)
+    """
 
     def __init__(self):
+        """
+        Initialise une instance de la classe
+        """
+        self.car: list[Car] = []
         self.circuit: Circuit | None = None
         self.circuit_texture: pygame.Surface | None = None
-        self.car: list[Car] = []
-        self.debug_terrain=False
-        self.keybinds = (MAP_1, MAP_2)
-        self.kart_choices = (2, 2)
+        self.debug_terrain:bool =False
+        self.keybinds:tuple[dict[pygame.key.key_code:str],dict[pygame.key.key_code:str]] = (MAP_1, MAP_2)
+        self.kart_choices:tuple[int,int] = (2, 2)
+        self.menu:Menu | None = None
+        self.state:GameState | None = None
         self.change_state(GameState.MENU)
 
-    def change_state(self, state: str) -> None:
+    def change_state(self,state:GameState) -> None:
+        """
+        choisit le menu correspondant à l'état du jeu
+        
+        Parameters
+        -----------------
+        state:GameState --> le nouvel état du jeu
+        """
+        
         self.state = state
         menu_classes = {
             GameState.MENU: MainMenu,
@@ -36,10 +64,24 @@ class GameModel:
         self.menu = menu_class(self) if menu_class else None
 
     def choose_karts(self, track_menu: TrackMenu) -> None:
+        """
+        Met en place le menu de choix des voitures
+        
+        Parameters
+        ----------------
+        track_menu:TrackMenu --> le menu correspond au choix des voitures
+        """
         self.state = GameState.KART_SELECT
         self.menu = KartMenu(track_menu)
 
     def load_circuit(self, track_path: str | Path = DEFAULT_TRACK) -> None:
+        """
+        Met en place le circuit choisi à partir d'un chemin vers une image le représentant
+        
+        Parameters
+        ------------------
+        track_path:str | Path --> le chemin vers l'image représentant le circuit
+        """
         track_path = Path(track_path)
         image = pygame.image.load(track_path)
         terrain_grid = convert_track(image)
@@ -103,16 +145,11 @@ class GameModel:
         )
         self.change_state(GameState.RACING)
 
-    def count_terrains(self) -> dict[str, int]:
-        if self.circuit is None:
-            return {}
-        counts = dict.fromkeys(TERRAIN_NAMES, 0)
-        for row in self.circuit.grid:
-            for tile in row:
-                counts[TERRAIN_NAMES[tile.road_type]] += 1
-        return counts
-
     def spawn_car(self) -> None:
+        """
+        Initialise les voitures choisies par les joueurs dans le modèle
+        """
+        #position de départ
         positions = self.circuit.get_start_positions()
         self.car = []
 
@@ -121,6 +158,7 @@ class GameModel:
                 player_id,
                 ((6 + player_id) * TILE_SIZE + TILE_SIZE // 2, TILE_SIZE + TILE_SIZE // 2, 0),
             )
+            #initialisation
             car = Car(int(x // TILE_SIZE), int(y // TILE_SIZE), angle, self)
             style_index = self.kart_choices[player_id - 1]
             car.kart_style = KART_STYLES[style_index]
@@ -130,12 +168,32 @@ class GameModel:
 
     
     
-    def _race_rect(self, area):
+    def _race_rect(self, area:list[int]) -> pygame.Rect:
+        """
+        trouve la taille d'une zone rectangulaire
+        
+        Parameters
+        --------------
+        area:list[int] --> la zone à délimiter contenant les coordonnées des coins
+                        gauche haut et droite bas du rectangle à délimiter
+        
+        Output
+        --------------
+        pygame.Rect: un rectangle pygame de la taille de la zone
+        """
         left, top = self.circuit.project_point(*area[:2])
         right, bottom = self.circuit.project_point(*area[2:])
         return pygame.Rect(left, top, right - left + 1, bottom - top + 1)
 
     def respawn(self, index: int) -> None:
+        """
+        Refait aparaître la voiture à son point de départ (ou au dernier checkpoint)
+        lorsqu'elle touche un terrain vide
+        
+        Parameters
+        ---------------
+        index:int --> l'index de la voiture qui a touché le terrain vide
+        """
         if self.state != GameState.RACING or self.winner is not None:
             return
 
@@ -146,6 +204,13 @@ class GameModel:
         self.boost_frames[index] = 0
 
     def use_held_item(self, index: int) -> None:
+        """
+        utilise l'item qu'un joueur a récupéré
+        
+        Parameters
+        ----------------
+        index:int --> l'index de la voiture qui possède l'objet
+        """
         if self.state != GameState.RACING or self.winner is not None:
             return
         if self.held_items[index] != "Champignon":
@@ -158,6 +223,9 @@ class GameModel:
         self.boost_factors[index] = max(self.boost_factors[index], 1.5)
 
     def update(self, audio_handler=None) -> None:
+        """
+        Met à jour le modèle
+        """
         if self.state != GameState.RACING or self.circuit is None:
             return
         if self.winner is not None:

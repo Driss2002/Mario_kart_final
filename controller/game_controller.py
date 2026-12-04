@@ -21,7 +21,6 @@ class GameController:
     model:GameModel --> le modèle de la partie
     view:GameView --> le visuel de la partie
     input_handler:InputHandler --> manière de répondre à une touche du clavier pressée
-    audio_handler:AudioController --> gère l'audio de la partie
     running:Bool --> définie si le jeu est en cours
     """
 
@@ -35,7 +34,6 @@ class GameController:
         self.model = GameModel()
         self.view = GameView(self.screen)
         self.input_handlers = [InputHandler(keybinds) for keybinds in self.model.keybinds]#gestion des touches pour chaque joueur
-        self.audio_handler = AudioController(self.model)
         self.running = True
 
     def apply_input(self, car, player_input) -> None:
@@ -48,16 +46,15 @@ class GameController:
         player_input:dict[str:bool] --> dictionnaire contenant un masque booléen pour chaque action, 
                                     la seule à True étant celle corresponant à la touche pressée
         """
-        #items ? autres ?
         braking = player_input.get("decelerate", False)
         left = player_input.get("left", False)
         right = player_input.get("right", False)
 
-        car.drifting = braking and (left != right) and car.speed >= 35.0
+        #car.drifting = braking and (left != right) and car.speed >= 35.0
 
         if braking:
             car.decelerate()
-        elif player_input.get("accelerate"):
+        elif "accelerate" in player_input and player_input["accelerate"]:
             car.accelerate()
         else:
             car.speed *= 1.0 - car.kart_style.air_drag / c.FPS
@@ -69,14 +66,11 @@ class GameController:
 
         if player_input.get("item"):
             car.use_item()
-      
-        # elif "full_screen" in player_input and player_input["full_screen"]:
-        #     try:
-        #         pygame.display.toggle_fullscreen()
-        #     except pygame.error:
-        #         print("Plein écran non disponible")  #pour handle si pas possible de passer en plein écran sans faire crash le jeu
      
-
+        if "pause" in player_input and player_input["pause"]:
+            self.model.change_state(c.GameState.PAUSE)
+            
+    
     def handle_events(self) -> None:
         """
         Défini la réponse à un pygame.event.Event, comme quit, keydown, mousemotion, etc.
@@ -138,7 +132,7 @@ class GameController:
         menu = self.model.menu
         if menu is not None:#si on a bien un menu
             self.handle_menu_key(menu, key)
-
+        
     def handle_menu_key(self, menu, key: int) -> None:
         """
         Met en action la touche du menu qui est pressée
@@ -151,7 +145,6 @@ class GameController:
         ------------------
         None
         """
-    def handle_menu_key(self, menu, key: int) -> None:
         if key in (pygame.K_UP, pygame.K_KP8, pygame.K_z):
             menu.move(-1)
         elif key in (pygame.K_DOWN, pygame.K_KP2, pygame.K_s):
@@ -160,9 +153,6 @@ class GameController:
             menu.select()
         elif key == pygame.K_ESCAPE:
             menu.back()
-            
-    def music(self):
-         self.audio_handler.update_music()
                     
     def quit(self) -> None:
         """
@@ -190,7 +180,6 @@ class GameController:
             self.handle_events()
             self.update()
             self.render()
-            self.music()
             self.clock.tick(c.FPS)
     
     def update(self) -> None:
@@ -218,4 +207,4 @@ class GameController:
         if self.model.state == c.GameState.QUIT:
             self.quit()
 
-        self.model.update(self.audio_handler)#met à jour le jeu
+        self.model.update()#met à jour le jeu

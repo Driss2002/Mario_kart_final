@@ -7,26 +7,60 @@ from model.block import (
 )
 from model.road_tile import RoadTile
 from constants import MUR, PISTE, TILE_SIZE, VIDE
+from road_tile import Terrain
 
 
 class Circuit:
+    """
+    Représente un circuit
+    
+    Attributes
+    -----------------
+    boost_area:list[tuple(int,int)] --> liste des positions (colonne, ligne) des boost
+    checkpoint_areas:list[tuple(int,int)] --> liste des positions (colonne,ligne) des checkpoints
+    cols:int --> nombre de colones
+    finish_area:list[int] --> les coordonnées respectivement de l'abscisse du coin haut gauche,
+                                l'ordonnée du coin haut gauche, l'abscisse du coin bas droit,
+                                l'ordonnée du coin bas droit de la ligne de fin
+    grid:list[list[RoadTile]] --> un damier d'instances de la classe RoadTile (voir road_tile.py)
+    item_box_positions:list[tuple(int,int)] --> liste des positions (colonne,ligne) des items
+    laps:int --> nombre de tours à faire pour finir la partie
+    name:str --> nom du circuit
+    rows:int --> nombre de lignes
+    source_size:tuple[int,int] --> la taille en pixels de la grille définissant le circuit
+    special_area:list[tuple(int,int)] --> liste des positions (colonne, ligne) des items spéciaux
+    start_positions:dict[int:tuple[int,int,int]] --> dictionnaire associant l'indice des voitures
+                                                    à leurs positions de départs demandées, un tuple
+                                                    (colonne de départ, ligne de départ, angle de départ)
+    terrain_map:list[list[Terrain]] --> grille associant chaque pixel de l'écran de jeu le type de terrain 
+    """
 
     def __init__(self,  grid: list[list[RoadTile]]):
-        self.grid = grid
-        self.rows = len(grid)
-        self.cols = len(grid[0]) if grid else 0
-        self.name = ""
-        self.laps = 3
-        self.checkpoint_areas = []
-        self.finish_area = None
-        self.boost_areas = []
-        self.special_areas = []
-        self.item_box_positions = []
+        """
+        Initie une instance de la classe
+        
+        Parameters
+        --------------
+        grid:list[list[RoadTile]] --> la grille qui va contenir le circuit
+        """
+        self.grid:list[list[RoadTile]] = grid
+        self.rows:int = len(grid)
+        self.cols:int = len(grid[0]) if grid else 0
+        self.name:str = ""
+        self.laps:int= 3
+        self.checkpoint_areas:list[tuple[int,int]] = []
+        self.finish_area:list[int] | None = None
+        self.boost_areas:list[tuple[int,int]] = []
+        self.special_areas:list[tuple[int,int]] = []
+        self.item_box_positions:list[tuple[int,int]] = []
         self.start_positions = {}
         self.source_size = (self.pixel_width(), self.pixel_height())
         self.terrain_map = []   # un type de terrain par pixel écran (rempli par GameModel.load_circuit)
 
     def get_terrain_at(self, px: float, py: float, *, under_bridge: bool = False) -> int:
+        """
+        
+        """
         x, y = int(px), int(py)
         if not (0 <= y < len(self.terrain_map) and 0 <= x < len(self.terrain_map[0])):
             return VIDE

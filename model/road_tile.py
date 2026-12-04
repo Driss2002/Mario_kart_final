@@ -1,5 +1,5 @@
 import pygame
-from constants import TILE_SIZE
+from constants import TILE_SIZE, DRIFT_COEFF
 from tools.track_converter import references
 
 
@@ -30,45 +30,45 @@ class RoadTile:
 class Terrain:
     """Classe parente des différents type de terrain"""
 
-    def __init__(self, traction, grip, drift_friction):
-        self.traction = traction
+    def __init__(self, friction, grip, drift):
+        self.friction = friction
         self.grip = grip
-        self.drift_friction = drift_friction
+        self.drift = drift
 
 
 class Asphalt(Terrain):
     """Terrain de route"""
 
     def __init__(self):
-        super().__init__(traction=1.0,grip=0.95,drift_friction=0.85)
+        super().__init__(friction=0.85,grip=0.95,drift=DRIFT_COEFF["route"])
 
 
 class Grass(Terrain):
     """Terrain d'herbe"""
 
     def __init__(self):
-        super().__init__(traction=0.65,grip=0.50,drift_friction=0.70)
+        super().__init__(friction=0.65,grip=0.50,drift = DRIFT_COEFF["herbe"])
 
 
 class Dirt(Terrain):
     """Terrain de terre"""
 
     def __init__(self):
-        super().__init__(traction=0.55,grip=0.35, drift_friction=0.40)
+        super().__init__(friction=0.55,grip=0.35, drift = DRIFT_COEFF["terre"])
 
 
 class Ice(Terrain):
     """Terrain de glace"""
 
     def __init__(self):
-        super().__init__( traction=0.25,grip=0.08,drift_friction=0.02 )
+        super().__init__(friction=0.25,grip=0.08,drift = DRIFT_COEFF["glace"])
 
 
 class Void(Terrain):
     """Terrain vide entraînant une réinitialisation"""
 
     def __init__(self):
-        super().__init__(traction=0.0,grip=0.0,drift_friction=0.0)
+        super().__init__(friction=0.0,grip=0.0,drift=DRIFT_COEFF["vide"])
 
 
 TERRAIN_CLASSES = { 0: Asphalt,1: Grass,2: None,   
