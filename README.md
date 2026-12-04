@@ -4,7 +4,7 @@ Jeu de course de voitures en 2D vu de dessus, pour **deux joueurs** sur le même
 
 ## Prérequis
 
-- Python 3.x (développé et testé avec Python 3.13)
+- Python 3.x (développé et testé avec Python 3.12.3)
 - git
 
 ## Installation
@@ -12,8 +12,8 @@ Jeu de course de voitures en 2D vu de dessus, pour **deux joueurs** sur le même
 1. Cloner le dépôt :
 
    ```bash
-   git clone https://github.com/<utilisateur>/<repo>.git
-   cd <repo>
+   git clone https://github.com/Driss2002/Mario_kart_final.git
+   cd Mario_kart_final
    ```
 
 2. Créer l'environnement virtuel :
@@ -42,7 +42,7 @@ Jeu de course de voitures en 2D vu de dessus, pour **deux joueurs** sur le même
 4. Installer les dépendances :
 
    ```bash
-   pip install -r requirements.txt
+   python -m pip install -r requirements.txt
    ```
 
 ## Lancement
@@ -59,7 +59,7 @@ python main.py
 | Freiner / marche arrière  | `S`                     | `↓`             |
 | Tourner à gauche          | `Q`                     | `←`             |
 | Tourner à droite          | `D`                     | `→`             |
-| Action supplémentaire *(à préciser)* | `Espace`     | `Entrée`        |
+| Objets spéciaux           | `Espace`                | `Entrée`        |
 
 Dans les menus : `↑` / `↓` (ou `Z` / `S`) pour choisir, `Entrée` pour valider, `Échap` pour revenir. En course, `Échap` met le jeu en pause. `F11` passe en plein écran.
 
@@ -69,22 +69,46 @@ Déposer la carte des terrains `xx_nom.png` dans `assets/tracks/` (et, si besoin
 
 ## Structure du projet
 
-```
+
+
+```text
 .
-├── main.py                  # Point d'entrée : initialise pygame et lance le contrôleur
-├── constants.py             # Constantes partagées (fenêtre, FPS, tuiles, couleurs, états du jeu)
-├── requirements.txt         # Dépendances Python (pygame, pytest)
-├── model/                   # MODÈLE : état et logique du jeu, sans affichage
-│   ├── car.py               #   Voiture (position, vitesse, rotation)
-│   ├── circuit.py           #   Circuit (grille de tuiles)
-│   ├── game_model.py        #   État global de la partie
-│   ├── menu.py              #   Menus (classe abstraite Menu, menu principal, choix du circuit, pause)
-│   └── road_tile.py         #   Tuile de route
-├── view/                    # VUE : affichage pygame
-│   └── game_view.py         #   Dessin du menu, du circuit et des voitures
-└── controller/              # CONTRÔLEUR : boucle de jeu et entrées clavier
-    ├── game_controller.py   #   Boucle principale, gestion des événements, mise à jour du modèle
-    └── input_handler.py     #   Association touches clavier → actions
+├── .gitignore               # Fichiers et dossiers ignorés par Git
+├── README.md                # Présentation, installation et commandes du jeu
+├── main.py                  # Point d’entrée : initialise pygame et lance le contrôleur
+├── constants.py             # Constantes partagées (fenêtre, FPS, tuiles, couleurs, états)
+├── requirements.txt         # Dépendances Python du projet
+├── assets/                  # Ressources du jeu
+│   ├── items/               # Images des objets et de la boîte à objets
+│   │   ├── banana.png
+│   │   ├── blue_shell.png
+│   │   ├── bomb.png
+│   │   ├── mushroom.png
+│   │   ├── sprite_cube.png
+│   │   └── star.png
+│   ├── karts/               # Images des trois karts
+│   │   ├── Kart GT turquoise.png
+│   │   ├── Kart rallye orange.png
+│   │   └── Kart sprinteur rouge.png
+│   └── tracks/               # Cartes, textures et configurations des circuits
+├── model/                    # MODÈLE : état et logique du jeu
+│   ├── block.py              # Blocs du jeu
+│   ├── car.py                # Voiture et comportement en course
+│   ├── circuit.py            # Circuit, grille de tuiles et terrains
+│   ├── game_model.py         # État de la partie, progression et gestion des objets
+│   ├── item.py               # Éléments du système d’objets
+│   ├── kart_style.py         # Styles et caractéristiques des karts
+│   ├── menu.py               # Classe abstraite Menu et menus du jeu
+│   ├── player.py             # Modélisation du joueur
+│   └── road_tile.py          # Tuile de terrain
+├── view/                     # VUE : affichage pygame
+│   └── game_view.py          # Affichage des menus, circuits, voitures et objets
+├── controller/               # CONTRÔLEUR : boucle de jeu et entrées clavier
+│   ├── audio_controller.py   # Gestion de l’audio
+│   ├── game_controller.py    # Événements et coordination de la partie
+│   └── input_handler.py      # Association des touches clavier aux actions
+└── tools/                    # Utilitaires
+    └── track_converter.py    # Conversion des cartes de terrain
 ```
 
 ## Organisation du travail
@@ -93,20 +117,18 @@ Déposer la carte des terrains `xx_nom.png` dans `assets/tracks/` (et, si besoin
 
 ## Répartition des tâches et planning
 
+| Membre | Contributions |
+| --- | --- |
+| Blandine | Voiture (`model/car.py`) et gestion des entrées (`controller/input_handler.py`) |
+| Driss | Circuits et collisions, effets et affichage des objets, probabilités de tirage |
 
-| Membre | Classes / fonctionnalités | Échéance |
-|--------|---------------------------|----------|
-|Blandine|car.py, input_handler,     |          |
-|        |model                      |          |
-|        |                           |          |
-|        |                           |          |
 
 ## Déclaration d'utilisation des outils d'IA
 
 
 - [ ] Traduction / explication du sujet :
-- [ ] Conception :
-- [ ] Code :
+- [X] Conception :
+- [X] Code :
 - [ ] Débogage :
 - [X] Commentaires et docstrings :
 - [ ] Diagramme UML :
@@ -114,4 +136,4 @@ Déposer la carte des terrains `xx_nom.png` dans `assets/tracks/` (et, si besoin
 ## Membres du groupe
 
 - Blandine LUCAS - 21311222
-- 
+- Driss MASSON JBILOU - 28706353
