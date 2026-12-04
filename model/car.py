@@ -10,16 +10,6 @@ from model.kart_style import KART_STYLES
 if TYPE_CHECKING:
     from model.game_model import GameModel
 
-#plus le frottement est grand, moins on avance
-#plus la traction est grande, plus il est facile d'accélérer
-def dx(traction,friction,angle,speed):
-    angle = m.radians(angle)
-    return traction*m.cos(angle)*speed*(1-friction)
-
-def dy(traction,friction,angle,speed):
-    angle = m.radians(angle)
-    return traction*m.sin(angle)*speed*(1-friction)
-
 class Car:
     """
     Représente une voiture d'un joueur
@@ -83,10 +73,12 @@ class Car:
         self.angle += c.CAR_ANGLE * self.kart_style.steering
         
     def use_item(self) -> None:
-        #à faire
         None
 
     def update_position(self) -> None:
+        """
+        Met à jour la position de la voiture
+        """
         circuit = self.model.circuit
         terrain = TERRAIN_INSTANCES.get(
             circuit.get_terrain_at(self.x, self.y, bridge_lane=self.bridge_lane)

@@ -8,6 +8,7 @@ from model.block import (
 from model.road_tile import RoadTile
 from constants import MUR, PISTE, TILE_SIZE, VIDE
 from road_tile import Terrain
+from block import Block
 
 
 class Circuit:
@@ -57,17 +58,35 @@ class Circuit:
         self.source_size = (self.pixel_width(), self.pixel_height())
         self.terrain_map = []   # un type de terrain par pixel écran (rempli par GameModel.load_circuit)
 
-    def _bridge_distances(self, px, py):
-        """Mesure la distance aux axes des deux voies de Frozen Valley."""
+    def _bridge_distances(self, px:int, py:int) -> tuple[int,int]:
+        """
+        Mesure la distance aux axes des deux voies l'une sur l'autre de Frozen Valley
+        
+        Parameters
+        ---------------
+        px:int --> l'abscisse en pixels de la voiture
+        py:int --> l'ordonnée en pixels de la voiture
+        
+        Output
+        ---------------
+        tuple[int,int] -> la position relative des deux voies
+        """
         x = px * 1024 / self.pixel_width()
         y = py * 768 / self.pixel_height()
-
+        #les valeurs viennent d'où ???
         upper = abs(171 * (y - 399) + 130 * (x - 412)) / (171**2 + 130**2)**0.5
         lower = abs(154 * (y - 288) - 142 * (x - 408)) / (154**2 + 142**2)**0.5
         return upper, lower
 
     def get_bridge_lane(self, px, py, previous_lane=None):
-        """Conserve la voie d'entrée jusqu'à la sortie du croisement."""
+        """
+        Dans Frozen Valley, onserve la voie d'entrée dans le tunnel jusqu'à sa sortie (soit en haut, soit en dessous)
+        
+        Parameters
+        ------------------
+        px:int --> l'abscisse en pixels de la voiture
+        py:int --> l'ordonnée en pixels de la voiture
+        """
         if self.name != "Frozen Valley":
             return None
 
@@ -77,7 +96,18 @@ class Circuit:
 
         return previous_lane or ("upper" if upper <= lower else "lower")
 
-    def get_terrain_at(self, px, py, *, bridge_lane=None):
+    def get_terrain_at(self, px, py, *, bridge_lane=None) -> int:
+        """
+        Récupère le type de terrain de la tuile
+        
+        Parameters
+        -------------
+        px:int --> l'abscisse en pixels de la tuile à regarder
+        py:int --> l'ordonnée en pixels de la tuile
+        bridge_lane:str | None --> valeur associée à la voie du dessus ou
+                                    du dessous du tunnel de Frozen Valley (si le 
+                                    circuit est Frozen Valley), None sinon
+        """
         x, y = int(px), int(py)
         if not (0 <= y < len(self.terrain_map) and 0 <= x < len(self.terrain_map[0])):
             return VIDE
@@ -93,27 +123,88 @@ class Circuit:
         
     
     def get_tile(self, col: int, row: int) -> RoadTile | None:
+        """
+        Récupération d'une tuile
+        
+        Parameters
+        -----------------
+        col:int --> la colonne de la tuile à récupérer
+        row:int --> la ligne de la tuile à récupérer
+        
+        Output
+        -----------------
+        RoadTile --> si la tuile est dans la grille du circuit
+        None --> sinon
+        """
         if 0 <= row < self.rows and 0 <= col < self.cols:
             return self.grid[row][col]
         return None
 
     def get_tile_at_pixel(self, px: float, py: float) -> RoadTile | None:
+        """
+        Récupère la case voulue tant qu'elle est dans les limite de la grille définie
+        
+        Parameters
+        -----------------
+        col:int --> la coordonnée selon x (la colone) en pixels de la case voulue
+        row:int --> la coordonnée selon y (la ligne) en pixels de la case voulue
+            
+        Output
+        -----------------
+        RoadTile --> la case voulue si elle est dans la grille
+        None --> si la case voulue n'est pas dans la grille du jeu
+        """
         col = int(px // TILE_SIZE)
         row = int(py // TILE_SIZE)
         return self.get_tile(col, row)
 
     def pixel_width(self) -> int:
+        """
+        La taille en pixels de la longueur de la grille (selon x)
+        
+        Output
+        --------------
+        int --> la longueur voulue (en pixels)
+        """
         return self.cols * TILE_SIZE
 
     def pixel_height(self) -> int:
+        """
+        La hauteur de la grille en pixels (selon y)
+        
+        Output
+        --------------
+        int --> la hauteur voulue (en pixels)
+        """
         return self.rows * TILE_SIZE
 
     def project_point(self, x: int, y: int) -> tuple[int, int]:
-        """Convertit les pixels de la carte en coordonnées de la grille affichée."""
+        """
+        Convertit les pixels de la carte en coordonnées de la grille affichée
+        
+        Parameters
+        ----------------
+        x:int --> l'ascisse du pixel
+        y:int --> l'ordonnée du pixel
+        
+        Output
+        ---------------
+        tuple[int,int] --> coordonnée delon la taille de la grilledu circuit
+        """
         width, height = self.source_size
         return x * self.pixel_width() // width, y * self.pixel_height() // height
 
-    def _place_area(self, area, block) -> None:
+    def _place_area(self, area:list[int], block:Block) -> None:
+        """
+        met un block dans la zone marquée comme devant contenir un block
+        
+        Parameters
+        ----------------
+        area:list[int] --> une liste contenant respectivement l'abscisse du coin haut gauche,
+                        l'ordonnée du coin haut gauche, l'abscisse du coin bas droit, l'ordonnée
+                        du coin bas droit de la zone voulue
+        block:Block --> le block à placer
+        """
         x1, y1 = self.project_point(*area[:2])
         x2, y2 = self.project_point(*area[2:])
         for row in range(y1 // TILE_SIZE, y2 // TILE_SIZE + 1):
@@ -123,7 +214,15 @@ class Circuit:
                     tile.block = block
 
     def load_blocks(self, json_path: str | Path, source_size: tuple[int, int]) -> None:
-        """Charge les départs, checkpoints, arrivée et blocs d'une carte."""
+        """
+        Charge les départs, checkpoints, arrivée et blocs d'une carte
+        
+        Parameters
+        -------------
+        json_path:str | Path --> le chemin vers le json contenant les infos des coordonnées
+                                des départs, checkpoints, arrivées, etc
+        source_size:tuple[int,int] --> la taille du circuit
+        """
         with Path(json_path).open(encoding="utf-8") as file:
             data = json.load(file)
 
@@ -167,11 +266,25 @@ class Circuit:
             self._place_area(special["area"], special_classes[special["effect"]]())
 
     def get_start_positions(self) -> dict[int, tuple[int, int, float]]:
-        """Retourne les positions et angles de départ, même sur une même tuile."""
+        """
+        Retourne les positions et angles de départ des voitures
+        
+        Output
+        --------------
+        dict[Car: tuple(int,int,float)] --> un dictionnaire mettant en correspondance une voiture
+                                            avec sa position de départ, définie par 
+                                            sa colonne, sa ligne, son angle
+        """
         return self.start_positions.copy()
 
     def get_checkpoints(self) -> dict[int, list[tuple[int, int]]]:
-        """Retourne les cases de chaque checkpoint."""
+        """
+        Retourne les coordonnées des cases de chaque checkpoint
+
+        Output
+        ------------
+        dict[int, list[tuple[int, int]]] --> les coordonnées des cases de chaque checkpoint
+        """
         checkpoints = {}
         for row in self.grid:
             for tile in row:
@@ -182,7 +295,13 @@ class Circuit:
         return checkpoints
 
     def get_finish_line(self) -> list[tuple[int, int]]:
-        """Retourne les cases de la ligne d'arrivée."""
+        """
+        Retourne les coordonnées des cases de la ligne d'arrivée
+        
+        Output
+        -----------------
+        list[tuple[int, int]] --> les coordonnées des cases de la ligne d'arrivée
+        """
         return [
             (tile.col, tile.row)
             for row in self.grid

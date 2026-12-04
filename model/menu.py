@@ -125,6 +125,17 @@ class TrackMenu(Menu):
         return texture_path(self.tracks[self.selected])
     
 class KartMenu(Menu):
+    """
+    Choix de la voiture 
+    
+    Attributes
+    --------------
+    track_menu:TrackMenu --> le menu correspondant au choix du circuit
+    track_path:str | Path --> le nom ou le chemin vers le fichier .png représentant le circuit
+    player_id:int --> l'indice du joueur
+    first_choice:int --> 
+    """
+    
     def __init__(self, track_menu: TrackMenu):
         super().__init__(track_menu.game_model, [style.name for style in KART_STYLES])
         self.track_menu = track_menu

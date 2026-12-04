@@ -2,11 +2,30 @@ import random
 import pygame
 from controller.audio_controller import AudioController
 
-# Faire une classe mère Item pour les objets de la piste avec les méthodes collisions etc
-
 
 class ItemBox:
+    
+    """
+    Représente les items
+    
+    Attributs
+    --------------
+    is_active:bool --> si True, l'item est effectif
+    rect:pygame.Rect --> la surface de l'item
+    respawn_player:None --> détermine si l'item est présent ou non sur le circuit
+    respawn_delay:int --> Temps d'attente avant la réapparition de l'item après consommation (en ms)
+    """
+    
     def __init__(self, x: float, y: float, size=32):
+        """
+        Initie une instance de la classe
+        
+        Parameters
+        -----------
+        x:float --> l'abscisse de l'item
+        y:float --> l'ordonnée de l'item
+        size:int --> la taille en pixels de l'item (carré)
+        """
         # Hitbox et positionnement (On initialise la zone géométrique puis on centre le rectangle aux coordonnées (x, y))
         self.rect = pygame.Rect(x, y, size, size)
         self.rect.center = (int(x), int(y))   
@@ -24,8 +43,15 @@ class ItemBox:
             (round(image.get_width() * ratio), round(image.get_height() * ratio)),
         )
 
-    def collision(self, player, audio_controller=None) -> None:
-        """ Gère la collision avec le kart """
+    def collision(self, player:int, audio_controller=None) -> None:
+        """ 
+        Gère la collision du kart avec l'item
+        
+        Parameters
+        -----------------
+        player:int --> l'indice du joueur qui touche l'item
+        audio_controller:None --> ignored
+        """
         # Cube déjà récupéré
         if not self.is_active:
             return
@@ -52,6 +78,13 @@ class ItemBox:
                 self.is_active = True
     
     def draw(self, surface: pygame.Surface) -> None:
+        """
+        Dessine l'item
+        
+        Parameters
+        -----------------
+        surface:surface.pygame --> la surface pygame à dessiner
+        """
         if self.is_active:
             sprite_rect = self.image_itembox.get_rect(center=self.rect.center)
             surface.blit(self.image_itembox, sprite_rect)

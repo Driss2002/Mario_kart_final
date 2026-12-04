@@ -298,6 +298,9 @@ class GameModel:
 
 
     def _update_blue_shells(self):
+        """
+        traite les carapaces
+        """
         for shell in self.blue_shells[:]:
             if shell["launch_frames"] > 0:
                 shell["position"] += shell["direction"] * (420 / FPS)
