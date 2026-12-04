@@ -50,6 +50,7 @@ class Car:
         self.drifting = False
         self.kart_style = KART_STYLES[2]
         self.velocity = pygame.Vector2()
+        self.bridge_lane = None
         self.angle: float = start_angle
         self.sprite = self.build_sprite()
         self.model: "GameModel" = model
@@ -64,59 +65,95 @@ class Car:
     #à faire : toutes les autres actions
     
     def decelerate(self) -> None:
-        brake_step = 4.0
-        if self.drifting:
-            brake_step *= 0.45
+        if self.speed > 0.0:
+            brake_step = 2.0
+            if self.drifting:
+                brake_step *= 0.45
 
-        self.speed = max(0.0, self.speed - brake_step)
+            self.speed = max(0.0, self.speed - brake_step)
+            return
+
+        reverse_acceleration = 1.5
+        max_reverse_speed = 45.0
+        self.speed = max(-max_reverse_speed, self.speed - reverse_acceleration)
     
     def turn_left(self) -> None:
-        self.angle -= c.CAR_ANGLE * self.kart_style.steering
+        steering = c.CAR_ANGLE * self.kart_style.steering
+        if self.drifting:
+            steering *= 0.70
+        self.angle -= steering
 
     def turn_right(self) -> None:
-        self.angle += c.CAR_ANGLE * self.kart_style.steering
+        steering = c.CAR_ANGLE * self.kart_style.steering
+        if self.drifting:
+            steering *= 0.70
+        self.angle += steering
         
     def use_item(self) -> None:
         None
 
-    def update_position(self, *, under_bridge: bool = False) -> None:
+    def update_position(self) -> None:
+        circuit = self.model.circuit
         terrain = TERRAIN_INSTANCES.get(
-            self.model.circuit.get_terrain_at(self.x, self.y, under_bridge=under_bridge)
+            circuit.get_terrain_at(self.x, self.y, bridge_lane=self.bridge_lane)
         )
         if terrain is None:
             self.velocity.update(0, 0)
             return
+
         angle = m.radians(self.angle)
         direction = pygame.Vector2(m.cos(angle), m.sin(angle))
 
         terrain_factor = terrain.traction * (1.0 - 0.25 * terrain.drift_friction)
         target_velocity = direction * (self.speed * terrain_factor)
 
-        # Sur la glace, la vitesse suit le volant plus lentement.
         response = 0.015 + 0.40 * terrain.grip ** 2 * self.kart_style.grip
         if self.drifting:
             response *= 0.35
-
         self.velocity = self.velocity.lerp(target_velocity, response)
 
-        circuit = self.model.circuit
-        next_x = self.x + self.velocity.x / c.FPS
-        next_y = self.y + self.velocity.y / c.FPS
-        if circuit.get_terrain_at(next_x, next_y, under_bridge=under_bridge) == c.MUR:
-            # Petit recul, seulement si le kart reste sur un terrain roulable.
-            recoil = -self.velocity.normalize() * 3.0
-            back_x = self.x + recoil.x
-            back_y = self.y + recoil.y
-            back_terrain = circuit.get_terrain_at(back_x, back_y, under_bridge=under_bridge)
+        displacement = self.velocity / c.FPS
+        # Vérifie aussi les pixels intermédiaires des murets fins.
+        steps = max(1, m.ceil(displacement.length()))
+        start_x, start_y = self.x, self.y
 
-            if back_terrain in TERRAIN_INSTANCES and back_terrain != c.VIDE:
-                self.x, self.y = back_x, back_y
+        for step in range(1, steps + 1):
+            fraction = step / steps
+            next_x = start_x + displacement.x * fraction
+            next_y = start_y + displacement.y * fraction
+            lane = circuit.get_bridge_lane(next_x, next_y, self.bridge_lane)
+            terrain = circuit.get_terrain_at(next_x, next_y, bridge_lane=lane)
 
-            self.speed = 0.0
-            self.velocity *= -0.20
-            return
+            if terrain == c.MUR:
+                recul = 10  # Pixels dans le repère du circuit.
 
-        self.x, self.y = next_x, next_y
+                if displacement.length_squared() > 0:
+                    direction_recul = -displacement.normalize()
+
+                    for _ in range(recul):
+                        back_x = self.x + direction_recul.x
+                        back_y = self.y + direction_recul.y
+                        back_lane = circuit.get_bridge_lane(
+                            back_x, back_y, self.bridge_lane
+                        )
+                        back_terrain = circuit.get_terrain_at(
+                            back_x, back_y, bridge_lane=back_lane
+                        )
+
+                        if back_terrain in (c.MUR, c.VIDE):
+                            break
+
+                        self.x, self.y = back_x, back_y
+                        self.bridge_lane = back_lane
+
+                self.speed = 0.0
+                self.velocity.update(0, 0)
+                return
+
+            self.x, self.y = next_x, next_y
+            self.bridge_lane = lane
+            if terrain == c.VIDE:
+                return
 
     def build_sprite(self) -> pygame.Surface:
         """

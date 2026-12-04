@@ -2,32 +2,18 @@
   "name": "Desert Canyon",
   "laps": 3,
   "spawns": [
-    {
-      "player_id": 1,
-      "col": 223,
-      "row": 985,
-      "angle": 0
-    },
-    {
-      "player_id": 2,
-      "col": 223,
-      "row": 1029,
-      "angle": 0
-    }
-  ],
+  {"player_id": 1, "col": 298, "row": 994, "angle": 0},
+  {"player_id": 2, "col": 298, "row": 1018, "angle": 0}
+],
+  
   "checkpoints": [
   {"id": 1, "area": [1048, 723, 1070, 818], "line": [[1046, 748], [1079, 805]]},
   {"id": 2, "area": [1248, 42, 1264, 104]},
   {"id": 3, "area": [690, 480, 820, 500]}
 ],
-  "finish_line": {
-    "area": [
-      335,
-      966,
-      351,
-      1033
-    ]
-  },
+ "finish_line": {
+  "area": [335, 977, 351, 1031]
+},
 "boosts": [
   {"area": [1110, 710, 1130, 780], "multiplier": 1.5, "angle": -35},
   {"area": [530, 535, 560, 581], "multiplier": 1.5, "angle": 180},

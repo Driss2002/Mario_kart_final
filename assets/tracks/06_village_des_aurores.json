@@ -2,8 +2,8 @@
   "name": "Village des Aurores",
   "laps": 3,
   "spawns": [
-  {"player_id": 1, "col": 508, "row": 654, "angle": 180},
-  {"player_id": 2, "col": 508, "row": 687, "angle": 180}
+  {"player_id": 1, "col": 500, "row": 659, "angle": 180},
+  {"player_id": 2, "col": 500, "row": 683, "angle": 180}
 ],
   
   "checkpoints": [

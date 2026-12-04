@@ -26,22 +26,40 @@ class Circuit:
         self.source_size = (self.pixel_width(), self.pixel_height())
         self.terrain_map = []   # un type de terrain par pixel écran (rempli par GameModel.load_circuit)
 
-    def get_terrain_at(self, px: float, py: float, *, under_bridge: bool = False) -> int:
+    def _bridge_distances(self, px, py):
+        """Mesure la distance aux axes des deux voies de Frozen Valley."""
+        x = px * 1024 / self.pixel_width()
+        y = py * 768 / self.pixel_height()
+
+        upper = abs(171 * (y - 399) + 130 * (x - 412)) / (171**2 + 130**2)**0.5
+        lower = abs(154 * (y - 288) - 142 * (x - 408)) / (154**2 + 142**2)**0.5
+        return upper, lower
+
+    def get_bridge_lane(self, px, py, previous_lane=None):
+        """Conserve la voie d'entrée jusqu'à la sortie du croisement."""
+        if self.name != "Frozen Valley":
+            return None
+
+        upper, lower = self._bridge_distances(px, py)
+        if max(upper, lower) > 62:
+            return None
+
+        return previous_lane or ("upper" if upper <= lower else "lower")
+
+    def get_terrain_at(self, px, py, *, bridge_lane=None):
         x, y = int(px), int(py)
         if not (0 <= y < len(self.terrain_map) and 0 <= x < len(self.terrain_map[0])):
             return VIDE
 
-        terrain = self.terrain_map[y][x]
-        if under_bridge and self.name == "Frozen Valley" and terrain == MUR:
-            source_width, source_height = self.source_size
-            bridge_x = px * source_width / self.pixel_width()
-            bridge_y = py * source_height / self.pixel_height()
+        if bridge_lane is not None and self.name == "Frozen Valley":
+            upper, lower = self._bridge_distances(px, py)
+            if max(upper, lower) <= 62:
+                distance = upper if bridge_lane == "upper" else lower
+                return PISTE if distance <= 24 else MUR
 
-            # Couloir diagonal de la voie basse, en pixels de l'image source.
-            if 1010 <= bridge_x + bridge_y <= 1385 and -228 <= bridge_y - bridge_x <= -136:
-                return PISTE
+        return self.terrain_map[y][x]
 
-        return terrain
+        
     
     def get_tile(self, col: int, row: int) -> RoadTile | None:
         if 0 <= row < self.rows and 0 <= col < self.cols:
