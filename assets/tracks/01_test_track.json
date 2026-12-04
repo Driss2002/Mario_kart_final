@@ -3,8 +3,8 @@
     "laps": 3,
 
   "spawns": [
-  {"player_id": 1, "col": 900, "row": 980, "angle": 0},
-  {"player_id": 2, "col": 900, "row": 1026, "angle": 0}
+  {"player_id": 1, "col": 894, "row": 990, "angle": 0},
+  {"player_id": 2, "col": 894, "row": 1014, "angle": 0}
 ],
 "finish_line": {
   "area": [934, 966, 958, 1039]
@@ -16,9 +16,9 @@
 ],
 
     "boosts": [
-        {"area": [900, 120, 940, 175], "multiplier": 1.5},
-        {"area": [405, 600, 455, 630], "multiplier": 1.5}
-    ],
+  {"area": [880, 327, 920, 353], "multiplier": 1.5, "angle": 180},
+  {"area": [524, 629, 552, 657], "multiplier": 1.5, "angle": 55},
+  {"area": [1430, 960, 1480, 1000], "multiplier": 1.5, "angle": 0}],
 
     "item_boxes": [
         {"x": 1145, "y": 260},

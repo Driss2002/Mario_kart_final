@@ -7,7 +7,8 @@ from constants import (
 from tools.track_converter import TERRAIN_NAMES
 from model.game_model import GameModel
 from model.kart_style import draw_kart
-
+from math import pi, sin
+from constants import FPS
 class GameView:
 
     def __init__(self, screen: pygame.Surface):
@@ -19,6 +20,27 @@ class GameView:
         self._debug_circuit = None
         mushroom = pygame.image.load("assets/items/mushroom.png").convert_alpha()
         self.mushroom_icon = pygame.transform.smoothscale(mushroom, (24, 24))
+        banana = pygame.image.load("assets/items/banana.png").convert_alpha()
+        self.banana_icon = pygame.transform.smoothscale(banana, (24, 24))
+        self.banana_sprite = pygame.transform.smoothscale(banana, (40, 40))
+        bomb = pygame.image.load("assets/items/bomb.png").convert_alpha()
+        self.bomb_icon = pygame.transform.smoothscale(bomb, (24, 24))
+        self.bomb_sprite = pygame.transform.smoothscale(bomb, (40, 40))
+        star_sprite = pygame.image.load("assets/items/star.png").convert_alpha()
+        self.star_icon = pygame.transform.smoothscale(star_sprite, (24, 24))
+        shell_image = pygame.image.load(
+            "assets/items/blue_shell.png"
+        ).convert_alpha()
+
+        width, height = shell_image.get_size()
+        scale = 40 / max(width, height)
+        self.blue_shell_sprite = pygame.transform.smoothscale(
+            shell_image, (round(width * scale), round(height * scale))
+        )
+        self.blue_shell_icon = pygame.transform.smoothscale(
+            self.blue_shell_sprite,
+            (round(width * scale * 0.6), round(height * scale * 0.6)),
+        )
         self._active_menu = None
         self._menu_opened_at = 0
         self._menu_images = {}
@@ -192,6 +214,35 @@ class GameView:
         scene = pygame.transform.smoothscale(self._race_surface, target_size)
         display.blit(scene, scene.get_rect(center=display.get_rect().center))
 
+
+    def _blit_star_kart(self, sprite, rect, frames):
+        if frames <= 0:
+            self.screen.blit(sprite, rect)
+            return
+
+        colors = (
+            (255, 210, 70),
+            (255, 115, 195),
+            (100, 220, 255),
+            (185, 140, 255),
+        )
+        color = colors[(frames // 5) % len(colors)]
+
+        # Crée une silhouette colorée à partir du sprite déjà tourné.
+        silhouette = sprite.copy()
+        silhouette.fill((0, 0, 0, 255), special_flags=pygame.BLEND_RGBA_MULT)
+        silhouette.fill((*color, 0), special_flags=pygame.BLEND_RGBA_ADD)
+
+        # Décale la silhouette de quelques pixels pour former le liseré.
+        silhouette.set_alpha(35)
+        for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2)):
+            self.screen.blit(silhouette, rect.move(dx, dy))
+
+        # Laisse les détails du kart visibles sous le scintillement.
+        self.screen.blit(sprite, rect)
+        silhouette.set_alpha(55 + 12 * (frames % 5))
+        self.screen.blit(silhouette, rect)
+
     def _draw_racing(self, model: GameModel) -> None:
 
         circuit = model.circuit
@@ -208,49 +259,112 @@ class GameView:
         self._draw_blocks(circuit)
 
         for item_box in model.item_boxes:
-                    if model.debug_terrain:
-                        self._draw_terrain_debug(circuit)
+            item_box.draw(self.screen)
 
-                    bridge = None
-                    if circuit.name == "Frozen Valley":
-                        if getattr(self, "_bridge_overlay", None) is None:
-                            overlay = pygame.image.load(
-                                "assets/tracks/05_frozen_valley_bridge_overlay.png"
-                                ).convert_alpha()
-                            self._bridge_overlay = pygame.transform.smoothscale(
+        for rect, _ in model.bananas:
+            sprite_rect = self.banana_sprite.get_rect(center=rect.center)
+            self.screen.blit(self.banana_sprite, sprite_rect)
+
+        for position, _, _ in model.bombs:
+            center = (round(position.x), round(position.y))
+            rect = self.bomb_sprite.get_rect(center=center)
+            self.screen.blit(self.bomb_sprite, rect)
+
+        for position, frames in model.blasts:
+            center = (round(position.x), round(position.y))
+            radius = min(60, 16 + (15 - frames) * 4)
+            pygame.draw.circle(self.screen, (255, 131, 30), center, radius, 5)
+            pygame.draw.circle(self.screen, (255, 233, 124), center, radius - 5, 3)
+
+        if model.debug_terrain:
+            self._draw_terrain_debug(circuit)
+
+        bridge = None
+        if circuit.name == "Frozen Valley":
+            if getattr(self, "_bridge_overlay", None) is None:
+                overlay = pygame.image.load(
+                    "assets/tracks/05_frozen_valley_bridge_overlay.png"
+                ).convert_alpha()
+                self._bridge_overlay = pygame.transform.smoothscale(
                     overlay, (circuit.pixel_width(), circuit.pixel_height())
                 )
-                        bridge = self._bridge_overlay
+            bridge = self._bridge_overlay
 
-                    upper_karts = []
-                    for car, checkpoints in zip(model.car, model.passed_checkpoints):
-                        sprite, rect = car.get_rotated_sprite()
-                        if bridge is not None and 2 in checkpoints:
-                            self.screen.blit(sprite, rect)
-                        else:
-                            upper_karts.append((sprite, rect))
+        visible_karts = []
+        for index, car in enumerate(model.car):
+            sprite, rect = car.get_rotated_sprite()
+            remaining = model.respawn_frames[index]
 
-                    if bridge is not None:
-                            self.screen.blit(bridge, (0, 0))
-
-                    for sprite, rect in upper_karts:
-                            self.screen.blit(sprite, rect)
-                    if circuit.name == "Village des Aurores":
-                        if getattr(self, "_igloo_overlay", None) is None:
-                            overlay = pygame.image.load(
-                            "assets/tracks/06_village_des_aurores_occlusion.png"
-                ).convert_alpha()
-                            self._igloo_overlay = pygame.transform.smoothscale(
-                            overlay, (circuit.pixel_width(), circuit.pixel_height())
+            if remaining > model.return_duration:
+                progress = 1 - (
+                    (remaining - model.return_duration) / model.fall_duration
                 )
-                        self.screen.blit(self._igloo_overlay, (0, 0))
-                    if model.debug_terrain:
-                        for car in model.car:
-                            _, rect = car.get_rotated_sprite()
-                            terrain = TERRAIN_NAMES[circuit.get_terrain_at(car.x, car.y)]
-                            label = self.hint_font.render(terrain, True, (255, 255, 255), (0, 0, 0))
-                            self.screen.blit(
-                             label, (rect.centerx - label.get_width() // 2, rect.top - 22)
+                sprite = pygame.transform.rotozoom(
+                    sprite, 120 * progress, 1 - 0.75 * progress
+                )
+                sprite.set_alpha(round(255 * (1 - progress)))
+                rect = sprite.get_rect(center=rect.center)
+
+            elif remaining > 0:
+                progress = 1 - remaining / model.return_duration
+                sprite = sprite.copy()
+                sprite.set_alpha(round(255 * progress))
+                rect = rect.move(0, -round(18 * (1 - progress)))
+            hit_frames = model.bomb_stop_frames[index]
+            if hit_frames > 0:
+                elapsed = (2 * FPS - hit_frames) / FPS
+                progress = min(1.0, elapsed / 0.45)
+
+                if progress < 1.0:
+                    tilt = 22 * sin(4 * pi * progress) * (1 - progress)
+                    lift = round(8 * sin(pi * progress))
+
+                    sprite = pygame.transform.rotozoom(sprite, tilt, 1.0)
+                    rect = sprite.get_rect(
+                        center=(rect.centerx, rect.centery - lift))
+            
+                  
+            star_frames = model.star_frames[index]
+            if bridge is not None and car.bridge_lane == "lower":
+                self._blit_star_kart(sprite, rect, star_frames)
+            else:
+                visible_karts.append((sprite, rect, star_frames))
+
+        if bridge is not None:
+            self.screen.blit(bridge, (0, 0))
+
+        for sprite, rect, star_frames in visible_karts:
+            self._blit_star_kart(sprite, rect, star_frames)
+
+
+        for shell in model.blue_shells:
+            angle = pygame.Vector2(1, 0).angle_to(shell["direction"])
+            sprite = pygame.transform.rotate(self.blue_shell_sprite, -angle)
+            x, y = shell["position"]
+            rect = sprite.get_rect(center=(round(x), round(y)))
+            self.screen.blit(sprite, rect)
+
+        if circuit.name == "Village des Aurores":
+            if getattr(self, "_igloo_overlay", None) is None:
+                overlay = pygame.image.load(
+                    "assets/tracks/06_village_des_aurores_occlusion.png"
+                ).convert_alpha()
+                self._igloo_overlay = pygame.transform.smoothscale(
+                    overlay, (circuit.pixel_width(), circuit.pixel_height())
+                )
+            self.screen.blit(self._igloo_overlay, (0, 0))
+
+        if model.debug_terrain:
+            for car in model.car:
+                _, rect = car.get_rotated_sprite()
+                terrain = circuit.get_terrain_at(
+                    car.x, car.y, bridge_lane=car.bridge_lane
+                )
+                label = self.hint_font.render(
+                    TERRAIN_NAMES[terrain], True, (255, 255, 255), (0, 0, 0)
+                )
+                self.screen.blit(
+                    label, (rect.centerx - label.get_width() // 2, rect.top - 22)
                 )
 
         for index, laps in enumerate(model.completed_laps):
@@ -263,12 +377,22 @@ class GameView:
             pygame.draw.rect(self.screen, COLOR_BG, box, border_radius=6)
             self.screen.blit(label, label.get_rect(center=box.center))
             item = model.held_items[index]
-            if item == "Champignon":
-                icon_rect = self.mushroom_icon.get_rect(
+            icons = {
+                "Champignon": self.mushroom_icon,
+                "Banane": self.banana_icon,                
+                "Bombe": self.bomb_icon,
+                "Étoile": self.star_icon,
+                "Carapace bleue": self.blue_shell_icon,
+            }
+            icon = icons.get(item)
+
+            if icon is not None:
+                icon_rect = icon.get_rect(
                     topleft=(box.left + 5, box.bottom + 5)
                 )
                 pygame.draw.rect(self.screen, COLOR_BG, icon_rect.inflate(8, 4))
-                self.screen.blit(self.mushroom_icon, icon_rect)
+                self.screen.blit(icon, icon_rect)
+
             
 
         if model.winner is not None:
@@ -303,118 +427,130 @@ class GameView:
         return pygame.Rect(left, top, right - left + 1, bottom - top + 1)
 
     def _draw_finish_line(self, circuit):
-        """Dessine la ligne d'arrivée en damier."""
-
         if circuit.finish_area is None:
             return
 
+        if circuit.name == "Mushroom Valley":
+            return
+
         rect = self._area_to_rect(circuit, circuit.finish_area)
-        square_size = 8
+        vertical = rect.height > rect.width
+        length = rect.height if vertical else rect.width
+        thickness = rect.width if vertical else rect.height
 
-        for y in range(rect.top, rect.bottom, square_size):
-            for x in range(rect.left, rect.right, square_size):
+        # Deux rangées de cases entières sur toute la largeur de la piste.
+        rows = 2
+        columns = max(4, round(length / max(1, thickness / rows)))
+        pattern = pygame.Surface((length, thickness))
 
-                i = (x - rect.left) // square_size
-                j = (y - rect.top) // square_size
-
-                color = (245, 245, 245) if (i + j) % 2 == 0 else (20, 20, 20)
-
-                square = pygame.Rect(
-                    x, y,
-                    min(square_size, rect.right - x),
-                    min(square_size, rect.bottom - y)
+        for row in range(rows):
+            top = row * thickness // rows
+            bottom = (row + 1) * thickness // rows
+            for col in range(columns):
+                left = col * length // columns
+                right = (col + 1) * length // columns
+                color = (245, 245, 238) if (row + col) % 2 == 0 else (22, 23, 28)
+                pygame.draw.rect(
+                    pattern, color, (left, top, right - left, bottom - top)
                 )
 
-                pygame.draw.rect(self.screen, color, square)
+        if vertical:
+            pattern = pygame.transform.rotate(pattern, 90)
+
+        self.screen.blit(pattern, rect.topleft)
 
     def _draw_flag(self, x, y, number):
-        """Dessine un drapeau numéroté."""
+        pygame.draw.ellipse(self.screen, (36, 34, 39), (x - 6, y - 3, 12, 6))
 
-        # Ombre et pied du drapeau
-        pygame.draw.ellipse(
-            self.screen, (50, 50, 50),
-            (x - 7, y - 3, 14, 6)
-        )
-
-        # Mât
-        pygame.draw.line(
-            self.screen, (230, 230, 230),
-            (x, y), (x, y - 30), 4
-        )
-
-        # Drapeau jaune
-        points = [
-            (x, y - 30),
-            (x + 32, y - 20),
-            (x, y - 10)
+        banner = [
+            (x + 1, y - 34),
+            (x + 35, y - 34),
+            (x + 28, y - 22),
+            (x + 35, y - 10),
+            (x + 1, y - 10),
         ]
-
-        pygame.draw.polygon(
-            self.screen, (255, 215, 40), points
+        pygame.draw.polygon(self.screen, (255, 216, 47), banner)
+        pygame.draw.polygon(self.screen, (99, 72, 18), banner, 2)
+        pygame.draw.line(
+            self.screen, (255, 246, 145),
+            (x + 4, y - 31), (x + 29, y - 31), 2
         )
+        pygame.draw.line(self.screen, (245, 236, 220), (x, y), (x, y - 35), 3)
 
-        pygame.draw.polygon(
-            self.screen, (100, 75, 15), points, 2
-        )
-
-        # Numéro du checkpoint
-        label = self.font.render(
-            str(number), True, (30, 30, 30)
-        )
-
-        self.screen.blit(label, (x + 4, y - 29))
+        label = self.hint_font.render(str(number), True, (47, 25, 16))
+        self.screen.blit(label, label.get_rect(center=(x + 14, y - 22)))
 
     def _draw_checkpoints(self, circuit):
-        """Affiche les points de passage et leurs drapeaux."""
-
         for checkpoint in circuit.checkpoint_areas:
-
-            rect = self._area_to_rect(circuit, checkpoint["area"])
-            number = checkpoint["id"]
-
-            # Zone de passage semi-transparente
-            zone = pygame.Surface(rect.size, pygame.SRCALPHA)
-            zone.fill((255, 215, 40, 55))
-            self.screen.blit(zone, rect.topleft)
-
-            # Adaptation à l'orientation du checkpoint
-            if rect.height >= rect.width:
-                positions = [
-                    (rect.centerx, rect.top),
-                    (rect.centerx, rect.bottom - 1)
+            if "line" in checkpoint:
+                start, end = [
+                    circuit.project_point(*point) for point in checkpoint["line"]
                 ]
             else:
-                positions = [
-                    (rect.left, rect.centery),
-                    (rect.right - 1, rect.centery)
-                ]
+                rect = self._area_to_rect(circuit, checkpoint["area"])
+                if rect.height >= rect.width:
+                    start = (rect.centerx, rect.top)
+                    end = (rect.centerx, rect.bottom - 1)
+                else:
+                    start = (rect.left, rect.centery)
+                    end = (rect.right - 1, rect.centery)
 
-            for x, y in positions:
-                self._draw_flag(x, y, number)
+            left = min(start[0], end[0]) - 6
+            top = min(start[1], end[1]) - 6
+            width = abs(end[0] - start[0]) + 13
+            height = abs(end[1] - start[1]) + 13
+            strip = pygame.Surface((width, height), pygame.SRCALPHA)
+
+            pygame.draw.line(
+                strip,
+                (255, 218, 48, 105),
+                (start[0] - left, start[1] - top),
+                (end[0] - left, end[1] - top),
+                9,
+            )
+            self.screen.blit(strip, (left, top))
+            for x, y in (start, end):
+                self._draw_flag(x, y, checkpoint["id"])
 
     def _draw_boosts(self, circuit):
-        # Deux chevrons de base orientés vers la droite.
-        if not hasattr(self, "_boost_chevrons"):
-            self._boost_chevrons = pygame.Surface((56, 38), pygame.SRCALPHA)
+        if not hasattr(self, "_boost_glow"):
+            size = (64, 40)
+            self._boost_glow = pygame.Surface(size, pygame.SRCALPHA)
+            chevrons = []
 
-            for x in (4, 20, 36):
-                points = [
-                    (x, 5), (x + 7, 5), (x + 18, 19),
-                    (x + 7, 33), (x, 33), (x + 11, 19),
-                ]
-                pygame.draw.polygon(self._boost_chevrons, (255, 206, 47), points)
-                pygame.draw.polygon(
-                    self._boost_chevrons, (255, 231, 112), points, width=1
-                )
+            for x in (9, 24, 39):
+                chevrons.append([
+                    (x, 9), (x + 8, 9), (x + 18, 20),
+                    (x + 8, 31), (x, 31), (x + 10, 20),
+                ])
+
+            # Du halo extérieur au cœur jaune du chevron.
+            for width, alpha in ((10, 24), (7, 42), (4, 78)):
+                halo = pygame.Surface(size, pygame.SRCALPHA)
+                for points in chevrons:
+                    pygame.draw.lines(
+                        halo, (255, 178, 15, alpha), True, points, width
+                    )
+                self._boost_glow.blit(halo, (0, 0))
+
+            for points in chevrons:
+                pygame.draw.polygon(self._boost_glow, (255, 211, 38), points)
+                pygame.draw.polygon(self._boost_glow, (255, 248, 154), points, 1)
+
+            self._boost_rotations = {}
 
         for boost in circuit.boost_areas:
-            if boost.get("baked") and getattr(circuit, "name", "") == "Mushroom Valley":
+            if boost.get("baked"):
                 continue
 
+            angle = boost.get("angle", 0)
+            if angle not in self._boost_rotations:
+                self._boost_rotations[angle] = pygame.transform.rotozoom(
+                    self._boost_glow, -angle, 0.85
+                )
+
+            sprite = self._boost_rotations[angle]
             rect = self._area_to_rect(circuit, boost["area"])
-            sprite = pygame.transform.rotate(
-                self._boost_chevrons, -boost.get("angle", 0)
-            )
             self.screen.blit(sprite, sprite.get_rect(center=rect.center))
 
     def _draw_blocks(self, circuit):

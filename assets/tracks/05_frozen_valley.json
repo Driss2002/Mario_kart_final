@@ -2,12 +2,17 @@
   "name": "Frozen Valley",
   "laps": 3,
   "spawns": [
-  {"player_id": 1, "col": 52, "row": 460, "angle": 90},
-  {"player_id": 2, "col": 103, "row": 460, "angle": 90}
+  {"player_id": 1, "col": 64, "row": 475, "angle": 90},
+  {"player_id": 2, "col": 92, "row": 475, "angle": 90}
 ],
   
  "checkpoints": [
-  {"id": 1, "area": [608, 525, 632, 635], "layer": "upper", "line": [[591, 541], [633, 598]]},
+  {
+  "id": 1,
+  "area": [945, 284, 988, 339],
+  "layer": "upper",
+  "line": [[945, 284], [984, 335]]
+},
   {"id": 2, "area": [850, 632, 876, 742], "layer": "lower", "line": [[839, 710], [894, 657]]}
 ],
   "finish_line": {

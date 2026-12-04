@@ -8,6 +8,8 @@ from model.circuit import Circuit
 from model.road_tile import RoadTile
 from tools.track_converter import TERRAIN_NAMES, convert_track,convert_track_pixels
 from model.item import ItemBox
+from random import choices
+from constants import MAX_SPEED
 
 DEFAULT_TRACK = Path(__file__).resolve().parents[1] / "assets/tracks/03_mushroom_valley.png"
 
@@ -120,6 +122,13 @@ class GameModel:
         ]
         self.spawn_car()
         self.held_items = [None for _ in self.car]
+        self.bananas = []
+        self.bombs = []
+        self.blasts = []
+        self.bomb_stop_frames = [0 for _ in self.car]
+        self.star_frames = [0 for _ in self.car]
+        self.blue_shells = []
+        self.banana_slow_frames = [0 for _ in self.car]
         self.completed_laps = [0 for _ in self.car]
         self.passed_checkpoints = [set() for _ in self.car]
         self.winner = None
@@ -130,6 +139,9 @@ class GameModel:
         ]
         self.respawn_positions = [(car.x, car.y, car.angle) for car in self.car]
         self.boost_frames = [0 for _ in self.car]
+        self.fall_duration = max(1, round(0.60 * FPS))
+        self.return_duration = max(1, round(0.60 * FPS))
+        self.respawn_frames = [0 for _ in self.car]
         self.boost_factors = [1.0 for _ in self.car]
         self.boost_rects = [
             (self._race_rect(boost["area"]), boost["multiplier"])
@@ -201,6 +213,7 @@ class GameModel:
         car.x, car.y, car.angle = self.respawn_positions[index]
         car.speed = 0.0
         car.velocity.update(0, 0)
+        car.bridge_lane = self.circuit.get_bridge_lane(car.x, car.y)
         self.boost_frames[index] = 0
 
     def use_held_item(self, index: int) -> None:
@@ -213,6 +226,67 @@ class GameModel:
         """
         if self.state != GameState.RACING or self.winner is not None:
             return
+        if self.respawn_frames[index] > 0:
+            return
+        if self.bomb_stop_frames[index] > 0:
+            return
+        if self.held_items[index] == "Étoile":
+            self.star_frames[index] = 10 * FPS
+            self.banana_slow_frames[index] = 0
+            self.held_items[index] = None
+            return
+        
+        if self.held_items[index] == "Carapace bleue":
+            if len(self.car) < 2:
+                return
+
+            car = self.car[index]
+            direction = pygame.Vector2(1, 0).rotate(car.angle)
+
+            self.blue_shells.append({
+                "position": pygame.Vector2(car.x, car.y) + direction * 24,
+                "direction": direction,
+                "target": 1 - index,
+                "launch_frames": max(1, FPS // 8),
+                "chase_frames": 2 * FPS,
+            })
+            self.held_items[index] = None
+            return
+        
+        if self.held_items[index] == "Bombe":
+            car = self.car[index]
+            direction = pygame.Vector2(1, 0).rotate(car.angle)
+            position = pygame.Vector2(car.x, car.y) - direction * 24
+            lane = self.circuit.get_bridge_lane(
+                position.x, position.y, car.bridge_lane
+            )
+            terrain = self.circuit.get_terrain_at(
+                position.x, position.y, bridge_lane=lane
+            )
+            if terrain in (MUR, VIDE):
+                return
+
+            self.bombs.append((position, lane, round(1.2 * FPS)))
+            self.held_items[index] = None
+            return
+        if self.held_items[index] == "Banane":
+            car = self.car[index]
+            direction = pygame.Vector2(1, 0).rotate(car.angle)
+            position = pygame.Vector2(car.x, car.y) - direction * 18
+            lane = self.circuit.get_bridge_lane(
+                position.x, position.y, car.bridge_lane
+            )
+            terrain = self.circuit.get_terrain_at(
+                position.x, position.y, bridge_lane=lane
+            )
+            if terrain in (MUR, VIDE):
+                return
+
+            rect = pygame.Rect(0, 0, 32, 32)
+            rect.center = (round(position.x), round(position.y))
+            self.bananas.append((rect, lane))
+            self.held_items[index] = None
+            return
         if self.held_items[index] != "Champignon":
             return
 
@@ -222,6 +296,34 @@ class GameModel:
         self.boost_frames[index] = max(self.boost_frames[index], 2 * FPS)
         self.boost_factors[index] = max(self.boost_factors[index], 1.5)
 
+
+    def _update_blue_shells(self):
+        for shell in self.blue_shells[:]:
+            if shell["launch_frames"] > 0:
+                shell["position"] += shell["direction"] * (420 / FPS)
+                shell["launch_frames"] -= 1
+                continue
+
+            target_index = shell["target"]
+            target = self.car[target_index]
+            if self.respawn_frames[target_index] > 0:
+                continue
+
+            offset = pygame.Vector2(target.x, target.y) - shell["position"]
+            distance = offset.length()
+            step = max(420 / FPS, distance / shell["chase_frames"])
+
+            if distance <= step + 14:
+                self.blue_shells.remove(shell)
+                if self.star_frames[target_index] <= 0:
+                    self.bomb_stop_frames[target_index] = 2 * FPS
+                continue
+
+            shell["direction"] = offset / distance
+            shell["position"] += shell["direction"] * step
+            shell["chase_frames"] -= 1
+
+
     def update(self, audio_handler=None) -> None:
         """
         Met à jour le modèle
@@ -230,28 +332,97 @@ class GameModel:
             return
         if self.winner is not None:
             return
-        
-        for index, car in enumerate(self.car):
-            under_bridge = 2 in self.passed_checkpoints[index]
-            before = (int(car.x), int(car.y))
+        self.blasts = [
+            (position, frames - 1)
+            for position, frames in self.blasts
+            if frames > 1
+        ]
 
+        pending_bombs = []
+        for position, lane, frames in self.bombs:
+            if frames > 1:
+                pending_bombs.append((position, lane, frames - 1))
+                continue
+
+            self.blasts.append((position, round(0.25 * FPS)))
+
+            for target_index, target in enumerate(self.car):
+                if self.respawn_frames[target_index] > 0 or self.star_frames[target_index] > 0:
+                    continue
+
+                target_position = pygame.Vector2(target.x, target.y)
+                if (
+                    target.bridge_lane == lane
+                    and target_position.distance_to(position) <= 60
+                ):
+                    target.speed = 0.0
+                    target.velocity.update(0, 0)
+                    self.boost_frames[target_index] = 0
+                    self.bomb_stop_frames[target_index] = 2 * FPS
+
+        self.bombs = pending_bombs
+        self._update_blue_shells()
+        for index, car in enumerate(self.car):
+            star_active = self.star_frames[index] > 0
+            if star_active:
+                self.star_frames[index] -= 1
+            if self.respawn_frames[index] > 0:
+                self.respawn_frames[index] -= 1
+                remaining = self.respawn_frames[index]
+
+                car.speed = 0.0
+                car.velocity.update(0, 0)
+
+                if remaining == self.return_duration:
+                    self.respawn(index)
+
+                continue
+            if self.bomb_stop_frames[index] > 0:
+                self.bomb_stop_frames[index] -= 1
+                car.speed = 0.0
+                car.velocity.update(0, 0)
+                continue
+            before = (int(car.x), int(car.y))
+            banana_slowed = self.banana_slow_frames[index] > 0
+            if banana_slowed:
+                self.banana_slow_frames[index] -= 1
+                speed_limit = MAX_SPEED * 0.10
+                car.speed = max(-speed_limit, min(speed_limit, car.speed))
             if self.boost_frames[index] > 0:
                 normal_speed = car.speed
-                car.speed *= self.boost_factors[index]
+                if car.speed > 0.0 and not banana_slowed:
+                    car.speed *= self.boost_factors[index]
                 self.boost_frames[index] -= 1
                 try:
-                    car.update_position(under_bridge=under_bridge)
+                    car.update_position()
                 finally:
                     car.speed = normal_speed
             else:
-                car.update_position(under_bridge=under_bridge)
+                car.update_position()
 
-            terrain = self.circuit.get_terrain_at(car.x, car.y, under_bridge=under_bridge)
+            terrain = self.circuit.get_terrain_at(car.x, car.y, bridge_lane=car.bridge_lane)
             if terrain == VIDE:
-                self.respawn(index)
+                car.speed = 0.0
+                car.velocity.update(0, 0)
+                self.boost_frames[index] = 0
+                self.respawn_frames[index] = (
+                    self.fall_duration + self.return_duration
+                )
                 continue
 
             after = (int(car.x), int(car.y))
+            for banana in self.bananas:
+                rect, lane = banana
+                if star_active:
+                    break
+                if lane == car.bridge_lane and (
+                    rect.collidepoint(after) or rect.clipline(before, after)
+                ):
+                    car.speed *= 0.10
+                    car.velocity *= 0.10
+                    self.banana_slow_frames[index] = FPS
+                    self.bananas.remove(banana)
+                    break
             if self.held_items[index] is None:
                 for item_box in self.item_boxes:
                     if not item_box.is_active:
@@ -259,8 +430,12 @@ class GameModel:
 
                     if item_box.rect.collidepoint(after) or item_box.rect.clipline(before, after):
                         item_box.is_active = False
-                        item_box.respawn_player = index
-                        self.held_items[index] = "Champignon"
+                        item_box.respawn_player = index                    
+                        self.held_items[index] = choices(
+                        ("Champignon", "Banane", "Bombe", "Étoile", "Carapace bleue"),
+                            weights=(35, 25, 20, 15, 10),
+                                                    k=1,
+                                                            )[0]
                         break
             if before == after:
                 continue
@@ -297,6 +472,11 @@ class GameModel:
             ):
                 self.completed_laps[index] += 1
                 passed.clear()
+
+                for item_box in self.item_boxes:
+                    item_box.is_active = True
+                    item_box.respawn_player = None
+
                 if self.completed_laps[index] >= self.circuit.laps:
                     self.winner = index + 1
                     break

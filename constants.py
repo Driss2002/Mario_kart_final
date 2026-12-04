@@ -9,13 +9,13 @@ GRID_COLS = 16
 GRID_ROWS = 12
 
 #-----Voiture-----
-CAR_ACCELERATION = 0.5# Gain de vitesse par frame
+CAR_ACCELERATION = 2.5# Gain de vitesse par frame
 CAR_ANGLE = 5 #angle de la voiture avec l'horizontale, en degres
 CAR_WIDTH = 30
 CAR_HEIGHT = 50
 
 
-MAX_SPEED = 500      # Vitesse avant l'effet du terrain, en pixels/seconde
+MAX_SPEED = 180      # Vitesse avant l'effet du terrain, en pixels/seconde
 
 #met en correspondance une touche avec une action.
 #ex : {flèche du haut : accélérer, flèche du bas : freiner, d : tourner à droite}
