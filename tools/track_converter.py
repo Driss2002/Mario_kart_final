@@ -8,10 +8,10 @@ import pygame
 from constants import GRID_COLS, GRID_ROWS, TILE_SIZE
 
 
-# Couleurs de référence de tous les types (définis dans constants.py)
+
 references = [couleur for (nom, couleur, debug) in TERRAIN_REFERENCES]
 TERRAIN_NAMES = tuple(nom for (nom, couleur, debug) in TERRAIN_REFERENCES)
-# La grille de tuiles (physique actuelle) ne connaît que les 6 premiers types
+
 NB_TYPES_TUILES = VIDE + 1
 
 def convert_track_pixels(image: pygame.Surface, size=(GRID_COLS * TILE_SIZE, GRID_ROWS * TILE_SIZE)):
@@ -20,9 +20,9 @@ def convert_track_pixels(image: pygame.Surface, size=(GRID_COLS * TILE_SIZE, GRI
     L'image est d'abord ramenée à la taille de l'écran (sans mélange de couleurs),
     donc carte[y][x] correspond directement au pixel (x, y) affiché.
     """
-    image = pygame.transform.scale(image, size)   # "scale" ne mélange pas les couleurs
+    image = pygame.transform.scale(image, size)  
     largeur, hauteur = size
-    cache = {}   # couleur -> indice, pour ne calculer chaque couleur qu'une fois
+    cache = {}   
     carte = []
     for y in range(hauteur):
         ligne = bytearray(largeur)

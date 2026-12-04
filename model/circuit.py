@@ -12,6 +12,7 @@ from constants import MUR, PISTE, TILE_SIZE, VIDE
 class Circuit:
 
     def __init__(self,  grid: list[list[RoadTile]]):
+        """Crée le circuit à partir de sa grille de tuiles et prépare ses données de course."""
         self.grid = grid
         self.rows = len(grid)
         self.cols = len(grid[0]) if grid else 0
@@ -47,6 +48,7 @@ class Circuit:
         return previous_lane or ("upper" if upper <= lower else "lower")
 
     def get_terrain_at(self, px, py, *, bridge_lane=None):
+        """Renvoie le type de terrain au pixel demandé, en tenant compte de la voie sur le pont."""
         x, y = int(px), int(py)
         if not (0 <= y < len(self.terrain_map) and 0 <= x < len(self.terrain_map[0])):
             return VIDE
@@ -62,19 +64,23 @@ class Circuit:
         
     
     def get_tile(self, col: int, row: int) -> RoadTile | None:
+        """Renvoie la tuile à la colonne et à la ligne demandées si elles sont dans la grille."""
         if 0 <= row < self.rows and 0 <= col < self.cols:
             return self.grid[row][col]
         return None
 
     def get_tile_at_pixel(self, px: float, py: float) -> RoadTile | None:
+        """Renvoie la tuile qui contient le point donné en pixels."""
         col = int(px // TILE_SIZE)
         row = int(py // TILE_SIZE)
         return self.get_tile(col, row)
 
     def pixel_width(self) -> int:
+        """Renvoie la largeur du circuit en pixels."""
         return self.cols * TILE_SIZE
 
     def pixel_height(self) -> int:
+        """Renvoie la hauteur du circuit en pixels."""
         return self.rows * TILE_SIZE
 
     def project_point(self, x: int, y: int) -> tuple[int, int]:
@@ -83,6 +89,7 @@ class Circuit:
         return x * self.pixel_width() // width, y * self.pixel_height() // height
 
     def _place_area(self, area, block) -> None:
+        """Place le bloc sur les tuiles couvertes par la zone du circuit."""
         x1, y1 = self.project_point(*area[:2])
         x2, y2 = self.project_point(*area[2:])
         for row in range(y1 // TILE_SIZE, y2 // TILE_SIZE + 1):

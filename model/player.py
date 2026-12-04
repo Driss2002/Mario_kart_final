@@ -9,4 +9,4 @@ class Player:
         self.index = index
         self.name = f"Joueur {index + 1}"
         self.car = car
-        self.item = None #objet possédé
+        self.item = None 

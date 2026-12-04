@@ -19,6 +19,7 @@ DEFAULT_TRACK = Path(__file__).resolve().parents[1] / "assets/tracks/03_mushroom
 class GameModel:
 
     def __init__(self):
+        """Prépare les réglages des deux joueurs et ouvre le menu principal."""
         self.circuit: Circuit | None = None
         self.circuit_texture: pygame.Surface | None = None
         self.car: list[Car] = []
@@ -28,6 +29,7 @@ class GameModel:
         self.change_state(GameState.MENU)
 
     def change_state(self, state: str) -> None:
+        """Change l'état du jeu et ouvre le menu associé s'il y en a un."""
         self.state = state
         menu_classes = {
             GameState.MENU: MainMenu,
@@ -38,10 +40,12 @@ class GameModel:
         self.menu = menu_class(self) if menu_class else None
 
     def choose_karts(self, track_menu: TrackMenu) -> None:
+        """Ouvre le choix des karts pour le circuit sélectionné."""
         self.state = GameState.KART_SELECT
         self.menu = KartMenu(track_menu)
 
     def load_circuit(self, track_path: str | Path = DEFAULT_TRACK) -> None:
+        """Charge le circuit et initialise les données de la course."""
         track_path = Path(track_path)
         image = pygame.image.load(track_path)
         terrain_grid = convert_track(image)
@@ -115,7 +119,9 @@ class GameModel:
         )
         self.change_state(GameState.RACING)
 
+
     def count_terrains(self) -> dict[str, int]:
+        """Compte les tuiles de chaque type dans la grille du circuit."""
         if self.circuit is None:
             return {}
         counts = dict.fromkeys(TERRAIN_NAMES, 0)
@@ -125,6 +131,7 @@ class GameModel:
         return counts
 
     def spawn_car(self) -> None:
+        """Place les deux karts à leur position de départ."""
         positions = self.circuit.get_start_positions()
         self.car = []
 
@@ -143,11 +150,13 @@ class GameModel:
     
     
     def _race_rect(self, area):
+        """Convertit une zone définie dans le circuit en rectangle de collision."""
         left, top = self.circuit.project_point(*area[:2])
         right, bottom = self.circuit.project_point(*area[2:])
         return pygame.Rect(left, top, right - left + 1, bottom - top + 1)
 
     def respawn(self, index: int) -> None:
+        """Replace le kart à sa dernière position sauvegardée et annule son élan."""
         if self.state != GameState.RACING or self.winner is not None:
             return
 
@@ -159,6 +168,7 @@ class GameModel:
         self.boost_frames[index] = 0
 
     def use_held_item(self, index: int) -> None:
+        """Active l'objet du joueur si le kart peut l'utiliser à cet instant."""
         if self.state != GameState.RACING or self.winner is not None:
             return
         if self.respawn_frames[index] > 0:
@@ -233,6 +243,7 @@ class GameModel:
 
 
     def _update_blue_shells(self):
+        """Fait partir les carapaces droit devant, puis les guide vers l'autre kart."""
         for shell in self.blue_shells[:]:
             if shell["launch_frames"] > 0:
                 shell["position"] += shell["direction"] * (420 / FPS)
@@ -260,6 +271,7 @@ class GameModel:
 
 
     def update(self, audio_handler=None) -> None:
+        """Met à jour les déplacements, les objets et la progression de la course."""
         if self.state != GameState.RACING or self.circuit is None:
             return
         if self.winner is not None:

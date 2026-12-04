@@ -4,8 +4,10 @@ from tools.track_converter import references
 
 
 class RoadTile:
+    """Représente une case du circuit avec sa position, son terrain et son éventuel bloc."""
 
     def __init__(self, col: int, row: int, road_type: int | None = None):
+        """Enregistre la position de la tuile et initialise son terrain, sans bloc."""
         self.road_type = road_type
         self.block = None
         terrain_class = TERRAIN_CLASSES.get(road_type)
@@ -15,6 +17,7 @@ class RoadTile:
         self.sprite: pygame.Surface | None = None
 
     def get_sprite(self, tile_size: int = TILE_SIZE) -> pygame.Surface:
+        """Dessine la tuile ou réutilise son image si elle a déjà la bonne taille."""
         if self.sprite and self.sprite.get_width() == tile_size:
             return self.sprite
         surface = pygame.Surface((tile_size, tile_size))
@@ -74,8 +77,7 @@ class Void(Terrain):
 TERRAIN_CLASSES = { 0: Asphalt,1: Grass,2: None,   
     3: Ice,4: Dirt,5: Void}
 
-# Une seule instance par matière, indexée comme la carte pixel (constants.PISTE, HERBE...).
-# MARQUEUR (6) se comporte comme la piste. MUR (2) n'est pas dans le dict : comportement à part.
+
 TERRAIN_INSTANCES = {
     0: Asphalt(), 1: Grass(), 3: Ice(), 4: Dirt(), 5: Void(),
     6: Asphalt(),
