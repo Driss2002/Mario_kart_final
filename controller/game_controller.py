@@ -118,7 +118,9 @@ class GameController:
         elif self.model.state == c.GameState.RACING and key == pygame.K_ESCAPE:
             self.model.change_state(c.GameState.PAUSE)
         elif self.model.state == c.GameState.RACING:
-            if key == pygame.K_r:
+            if key == pygame.K_F1:   # débogage : afficher / cacher la carte des terrains
+                self.model.debug_terrain = not self.model.debug_terrain
+            elif key == pygame.K_r:
                 self.model.respawn(0)
             elif key == pygame.K_BACKSPACE:
                 self.model.respawn(1)

@@ -18,9 +18,9 @@
     },
 
     "boosts": [
-        {"area": [285, 290, 325, 350], "multiplier": 1.5},
-        {"area": [950, 490, 990, 540], "multiplier": 1.5}
-    ],
+  {"area": [285, 290, 325, 350], "multiplier": 1.5, "baked": true},
+  {"area": [950, 490, 990, 540], "multiplier": 1.5, "baked": true}
+],
 
     
     "item_boxes": [

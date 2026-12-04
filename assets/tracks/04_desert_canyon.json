@@ -28,9 +28,10 @@
       1033
     ]
   },
-  "boosts": [
-  {"area": [533, 535, 558, 583], "multiplier": 1.5},
-  {"area": [1110, 704, 1130, 782], "multiplier": 1.5}
+"boosts": [
+  {"area": [1110, 710, 1130, 780], "multiplier": 1.5, "angle": -35},
+  {"area": [530, 535, 560, 581], "multiplier": 1.5, "angle": 180},
+  {"area": [930, 103, 970, 138], "multiplier": 1.5, "angle": 180}
 ],
   
 

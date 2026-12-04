@@ -4,7 +4,7 @@ import os
 import constants as c
 #from model.tire import Tire
 from model.circuit import Circuit
-from model.road_tile import RoadTile
+from model.road_tile import RoadTile , TERRAIN_INSTANCES
 from typing import TYPE_CHECKING
 from model.kart_style import KART_STYLES
 
@@ -79,13 +79,13 @@ class Car:
     def use_item(self) -> None:
         None
 
-    def update_position(self) -> None:
-        tile = self.model.circuit.get_tile_at_pixel(self.x, self.y)
-        if tile is None or tile.terrain is None:
+    def update_position(self, *, under_bridge: bool = False) -> None:
+        terrain = TERRAIN_INSTANCES.get(
+            self.model.circuit.get_terrain_at(self.x, self.y, under_bridge=under_bridge)
+        )
+        if terrain is None:
             self.velocity.update(0, 0)
             return
-
-        terrain = tile.terrain
         angle = m.radians(self.angle)
         direction = pygame.Vector2(m.cos(angle), m.sin(angle))
 
@@ -102,20 +102,14 @@ class Car:
         circuit = self.model.circuit
         next_x = self.x + self.velocity.x / c.FPS
         next_y = self.y + self.velocity.y / c.FPS
-        next_tile = circuit.get_tile_at_pixel(next_x, next_y)
-
-        if next_tile is not None and next_tile.road_type == 2:
+        if circuit.get_terrain_at(next_x, next_y, under_bridge=under_bridge) == c.MUR:
             # Petit recul, seulement si le kart reste sur un terrain roulable.
             recoil = -self.velocity.normalize() * 3.0
             back_x = self.x + recoil.x
             back_y = self.y + recoil.y
-            back_tile = circuit.get_tile_at_pixel(back_x, back_y)
+            back_terrain = circuit.get_terrain_at(back_x, back_y, under_bridge=under_bridge)
 
-            if (
-                back_tile is not None
-                and back_tile.terrain is not None
-                and back_tile.road_type != 5
-            ):
+            if back_terrain in TERRAIN_INSTANCES and back_terrain != c.VIDE:
                 self.x, self.y = back_x, back_y
 
             self.speed = 0.0

@@ -73,3 +73,10 @@ class Void(Terrain):
 
 TERRAIN_CLASSES = { 0: Asphalt,1: Grass,2: None,   
     3: Ice,4: Dirt,5: Void}
+
+# Une seule instance par matière, indexée comme la carte pixel (constants.PISTE, HERBE...).
+# MARQUEUR (6) se comporte comme la piste. MUR (2) n'est pas dans le dict : comportement à part.
+TERRAIN_INSTANCES = {
+    0: Asphalt(), 1: Grass(), 3: Ice(), 4: Dirt(), 5: Void(),
+    6: Asphalt(),
+}

@@ -1,5 +1,5 @@
 from pathlib import Path
-from constants import FPS,GameState, GRID_ROWS, GRID_COLS, TILE_SIZE, MAP_1, MAP_2
+from constants import FPS,GameState, GRID_ROWS, GRID_COLS, TILE_SIZE, MAP_1, MAP_2,VIDE,MUR
 from model.menu import MainMenu, TrackMenu, PauseMenu
 import pygame
 from model.menu import KartMenu, MainMenu, TrackMenu, PauseMenu
@@ -8,7 +8,7 @@ from constants import GameState, GRID_ROWS, GRID_COLS
 from model.car import Car
 from model.circuit import Circuit
 from model.road_tile import RoadTile
-from tools.track_converter import TERRAIN_NAMES, convert_track
+from tools.track_converter import TERRAIN_NAMES, convert_track,convert_track_pixels
 from model.item import ItemBox
 
 DEFAULT_TRACK = Path(__file__).resolve().parents[1] / "assets/tracks/03_mushroom_valley.png"
@@ -20,6 +20,7 @@ class GameModel:
         self.circuit: Circuit | None = None
         self.circuit_texture: pygame.Surface | None = None
         self.car: list[Car] = []
+        self.debug_terrain=False
         self.keybinds = (MAP_1, MAP_2)
         self.kart_choices = (2, 2)
         self.change_state(GameState.MENU)
@@ -52,7 +53,13 @@ class GameModel:
             for row in range(GRID_ROWS)
         ]
         circuit = Circuit(grid)
+       
+        # Carte des terrains pixel par pixel : on prend l'image détaillée si elle existe
+        detail = track_path.with_name(f"{track_path.stem}_terrain_detail.png")
+        image_terrain = pygame.image.load(detail) if detail.is_file() else image
+        circuit.terrain_map = convert_track_pixels(image_terrain)
         config = track_path.with_suffix(".json")
+        
         if config.is_file():
             circuit.load_blocks(config, image.get_size())
         texture = track_path.with_name(f"{track_path.stem}_texture.png")
@@ -157,6 +164,7 @@ class GameModel:
             return
         
         for index, car in enumerate(self.car):
+            under_bridge = 2 in self.passed_checkpoints[index]
             before = (int(car.x), int(car.y))
 
             if self.boost_frames[index] > 0:
@@ -164,14 +172,14 @@ class GameModel:
                 car.speed *= self.boost_factors[index]
                 self.boost_frames[index] -= 1
                 try:
-                    car.update_position()
+                    car.update_position(under_bridge=under_bridge)
                 finally:
                     car.speed = normal_speed
             else:
-                car.update_position()
+                car.update_position(under_bridge=under_bridge)
 
-            tile = self.circuit.get_tile_at_pixel(car.x, car.y)
-            if tile is None or tile.road_type == 5:
+            terrain = self.circuit.get_terrain_at(car.x, car.y, under_bridge=under_bridge)
+            if terrain == VIDE:
                 self.respawn(index)
                 continue
 
@@ -200,7 +208,7 @@ class GameModel:
             passed = self.passed_checkpoints[index]
             for checkpoint_id, rect in self.checkpoint_rects.items():
                 if rect.clipline(before, after):
-                    if checkpoint_id not in passed and tile.terrain is not None:
+                    if checkpoint_id not in passed and terrain != MUR:
                         self.respawn_positions[index] = (car.x, car.y, car.angle)
                     if not rect.collidepoint(before):
                         effects.clear()

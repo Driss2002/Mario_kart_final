@@ -18,9 +18,9 @@
       524
     ]
   },
-  "boosts": [
-  {"area": [554, 337, 570, 423], "multiplier": 1.5},
-  {"area": [209, 272, 228, 335], "multiplier": 1.5}
+ "boosts": [
+  {"area": [297, 253, 333, 305], "multiplier": 1.5, "angle": 180},
+  {"area": [1092, 738, 1128, 808], "multiplier": 1.5, "angle": 180}
 ],
 
   "special_blocks": [],

@@ -57,10 +57,31 @@ class GameState:
 #----- Terrains -----
 #types de terrains
 GROUND_TYPES = ["route","herbe","glace","terre","mur","vide"]
+# Indices des types de terrain (même ordre que la liste TERRAIN_REFERENCES ci-dessous)
+PISTE = 0
+HERBE = 1
+MUR = 2
+GLACE = 3
+TERRE = 4
+VIDE = 5
+MARQUEUR = 6   # rouge pur présent dans l'image du circuit 01 (marqueur de dessin)
+
+# Pour chaque type : (nom, couleur de référence dans les images, couleur vive de débogage)
+# L'indice dans cette liste = le numéro du terrain (PISTE = 0, HERBE = 1, ...)
+TERRAIN_REFERENCES = [
+    ("Piste",    (48, 48, 48),   (255, 255, 255)),
+    ("Herbe",    (0, 255, 0),    (0, 255, 0)),
+    ("Mur",      (127, 51, 0),   (255, 140, 0)),
+    ("Glace",    (0, 255, 255),  (0, 200, 255)),
+    ("Terre",    (197, 139, 67), (255, 255, 0)),
+    ("Vide",     (16, 16, 37),   (255, 0, 255)),
+    ("Marqueur", (255, 0, 0),    (255, 0, 0)),]
+
 #coefficients de traction pour différents types de terrain : 
 # très bas pour la glace, haut pour la route où on adhère bien
 #très haut pour l'herbe où il est difficile d'avancer
 # compris entre 0 et 1
+
 TRACTION_COEFF = {"route": 1., "herbe": 0.65, "terre":0.55, "glace":0.25, "vide":0., "mur":0.4}
 #coefficients de dérapage pour différents types de terrain :
 #très bas pour la route, très haut pour la glace

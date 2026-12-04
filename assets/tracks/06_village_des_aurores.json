@@ -44,10 +44,9 @@
     ]
   },
   "boosts": [
-  {"area": [241, 650, 263, 695], "multiplier": 1.5},
-  {"area": [861, 115, 876, 176], "multiplier": 1.5}
+  {"area": [236, 650, 268, 695], "multiplier": 1.5, "angle": 180},
+  {"area": [859, 116, 877, 170], "multiplier": 1.5, "angle": 45}
 ],
-  
   "item_boxes": [
   {"x": 176, "y": 435},
   {"x": 299, "y": 164},

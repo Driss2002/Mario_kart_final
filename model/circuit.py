@@ -6,7 +6,7 @@ from model.block import (
     ResetBlock, Spawn,
 )
 from model.road_tile import RoadTile
-from constants import TILE_SIZE
+from constants import MUR, PISTE, TILE_SIZE, VIDE
 
 
 class Circuit:
@@ -24,7 +24,25 @@ class Circuit:
         self.item_box_positions = []
         self.start_positions = {}
         self.source_size = (self.pixel_width(), self.pixel_height())
+        self.terrain_map = []   # un type de terrain par pixel écran (rempli par GameModel.load_circuit)
 
+    def get_terrain_at(self, px: float, py: float, *, under_bridge: bool = False) -> int:
+        x, y = int(px), int(py)
+        if not (0 <= y < len(self.terrain_map) and 0 <= x < len(self.terrain_map[0])):
+            return VIDE
+
+        terrain = self.terrain_map[y][x]
+        if under_bridge and self.name == "Frozen Valley" and terrain == MUR:
+            source_width, source_height = self.source_size
+            bridge_x = px * source_width / self.pixel_width()
+            bridge_y = py * source_height / self.pixel_height()
+
+            # Couloir diagonal de la voie basse, en pixels de l'image source.
+            if 1010 <= bridge_x + bridge_y <= 1385 and -228 <= bridge_y - bridge_x <= -136:
+                return PISTE
+
+        return terrain
+    
     def get_tile(self, col: int, row: int) -> RoadTile | None:
         if 0 <= row < self.rows and 0 <= col < self.cols:
             return self.grid[row][col]
