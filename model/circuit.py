@@ -7,8 +7,8 @@ from model.block import (
 )
 from model.road_tile import RoadTile
 from constants import MUR, PISTE, TILE_SIZE, VIDE
-from road_tile import Terrain
-from block import Block
+from model.road_tile import Terrain
+from model.block import Block
 
 
 class Circuit:

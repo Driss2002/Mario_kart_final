@@ -1,7 +1,7 @@
 import pygame
 from constants import TILE_SIZE, DRIFT_COEFF
 from tools.track_converter import references
-from block import Block
+from model.block import Block
 
 
 class RoadTile:
@@ -84,7 +84,7 @@ class Terrain:
         """
         self.traction:float = traction
         self.grip:float = grip
-        self.drift:float = drift_friction
+        self.drift_friction:float = drift_friction
 
 
 class Asphalt(Terrain):
