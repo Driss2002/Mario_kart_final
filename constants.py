@@ -10,7 +10,7 @@ GRID_ROWS = 12
 
 #-----Voiture-----
 CAR_ACCELERATION = 2.7# Gain de vitesse par frame
-CAR_ANGLE = 2 #angle de la voiture avec l'horizontale, en radians
+CAR_ANGLE = 2 # Angle de braquage de base, en degrés.
 CAR_WIDTH = 30
 CAR_HEIGHT = 50
 

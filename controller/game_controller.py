@@ -64,7 +64,6 @@ class GameController:
             if event.type == pygame.QUIT:
                 self.quit()
             elif event.type == pygame.KEYDOWN:
-                print("Touche reçue :", pygame.key.name(event.key), flush=True)
                 self.handle_keydown(event.key)
 
     def handle_keydown(self, key: int) -> None:
