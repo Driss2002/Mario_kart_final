@@ -32,6 +32,7 @@ class GameController:
         self.screen = pygame.display.set_mode((c.WINDOW_WIDTH, c.WINDOW_HEIGHT), pygame.SCALED | pygame.RESIZABLE)#SCALED : l'image s'adapte à la taille de la fenêtre
         self.clock = pygame.time.Clock()
         self.model = GameModel()
+        self.audio_handler = AudioController(self.model)
         self.view = GameView(self.screen)
         self.input_handlers = [InputHandler(keybinds) for keybinds in self.model.keybinds]#gestion des touches pour chaque joueur
         self.running = True
@@ -180,6 +181,7 @@ class GameController:
             self.handle_events()
             self.update()
             self.render()
+            self.audio_handler.update_music()
             self.clock.tick(c.FPS)
     
     def update(self) -> None:
