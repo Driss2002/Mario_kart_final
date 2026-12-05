@@ -6,7 +6,7 @@ from controller.audio_controller import AudioController
 
 
 class ItemBox:
-    """Représente une boîte à objets sur le circuit, avec sa zone de collision et son état de disponibilité."""
+    """Représente une boîte à objets avec une zone de collision et un état de disponibilité."""
     def __init__(self, x: float, y: float, size=32):
         """Centre la zone de collision en (x, y) et charge l'image de la boîte."""
         self.rect = pygame.Rect(x, y, size, size)
@@ -26,7 +26,7 @@ class ItemBox:
         )
 
     def collision(self, player, audio_controller=None) -> None:
-        """ Gère la collision avec le kart """
+        """Désactive la boîte, joue le bruitage si possible et fixe le délai de réapparition."""
         
         if not self.is_active:
             return

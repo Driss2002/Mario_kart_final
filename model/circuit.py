@@ -11,7 +11,7 @@ from constants import MUR, PISTE, TILE_SIZE, VIDE
 
 class Circuit:
 
-    """Regroupe la grille de tuiles, la carte des terrains par pixel et les données de course."""
+    """Regroupe les tuiles, la carte des terrains par pixel et les données de course."""
     def __init__(self,  grid: list[list[RoadTile]]):
         """Crée le circuit à partir de sa grille de tuiles et prépare ses données de course."""
         self.grid = grid
@@ -29,7 +29,7 @@ class Circuit:
         self.terrain_map = []   # un type de terrain par pixel écran (rempli par GameModel.load_circuit)
 
     def _bridge_distances(self, px, py):
-        """Mesure la distance aux axes des deux voies de Frozen Valley."""
+        """Renvoie les distances du point aux axes des voies haute et basse de Frozen Valley."""
         x = px * 1024 / self.pixel_width()
         y = py * 768 / self.pixel_height()
 
@@ -38,7 +38,7 @@ class Circuit:
         return upper, lower
 
     def get_bridge_lane(self, px, py, previous_lane=None):
-        """Conserve la voie d'entrée jusqu'à la sortie du croisement."""
+        """Détermine la voie au croisement et conserve la voie d'entrée si elle est connue."""
         if self.name != "Frozen Valley":
             return None
 
@@ -49,7 +49,7 @@ class Circuit:
         return previous_lane or ("upper" if upper <= lower else "lower")
 
     def get_terrain_at(self, px, py, *, bridge_lane=None):
-        """Renvoie le type de terrain au pixel demandé, en tenant compte de la voie sur le pont."""
+        """Renvoie l'indice de terrain au pixel demandé, en tenant compte de la voie au croisement."""
         x, y = int(px), int(py)
         if not (0 <= y < len(self.terrain_map) and 0 <= x < len(self.terrain_map[0])):
             return VIDE
@@ -85,7 +85,7 @@ class Circuit:
         return self.rows * TILE_SIZE
 
     def project_point(self, x: int, y: int) -> tuple[int, int]:
-        """Convertit les pixels de la carte en coordonnées de la grille affichée."""
+        """Convertit un point de la carte source en coordonnées du circuit."""
         width, height = self.source_size
         return x * self.pixel_width() // width, y * self.pixel_height() // height
 
@@ -144,7 +144,7 @@ class Circuit:
             self._place_area(special["area"], special_classes[special["effect"]]())
 
     def get_start_positions(self) -> dict[int, tuple[int, int, float]]:
-        """Retourne les positions et angles de départ, même sur une même tuile."""
+        """Renvoie les positions et angles de départ, indexés par numéro de joueur."""
         return self.start_positions.copy()
 
     def get_checkpoints(self) -> dict[int, list[tuple[int, int]]]:

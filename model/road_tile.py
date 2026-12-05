@@ -7,7 +7,7 @@ class RoadTile:
     """Représente une case du circuit avec sa position, son terrain et son éventuel bloc."""
 
     def __init__(self, col: int, row: int, road_type: int | None = None):
-        """Enregistre la position de la tuile et initialise son terrain, sans bloc."""
+        """Enregistre la position et le terrain de la tuile et initialise son emplacement de bloc."""
         self.road_type = road_type
         self.block = None
         terrain_class = TERRAIN_CLASSES.get(road_type)
@@ -31,7 +31,7 @@ class RoadTile:
 
 
 class Terrain:
-    """Classe parente des différents type de terrain"""
+    """Regroupe les coefficients de conduite associés à un type de terrain."""
 
     def __init__(self, traction, grip, drift_friction):
         """Définit la traction, l'adhérence et le frottement en dérapage du terrain."""

@@ -109,7 +109,7 @@ class TrackMenu(Menu):
 
 
 class KartMenu(Menu):
-    """Permet aux deux joueurs de choisir leur kart à tour de rôle."""
+    """Mémorise le circuit choisi et permet aux deux joueurs de choisir leur kart à tour de rôle."""
 
     def __init__(self, track_menu: TrackMenu):
         """Récupère le circuit sélectionné et commence par le joueur 1."""

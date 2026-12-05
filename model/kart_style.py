@@ -7,7 +7,7 @@ import pygame
 
 @dataclass(frozen=True)
 class KartStyle:
-    """Regroupe le nom, l'image et les réglages de conduite d'un kart."""
+    """Regroupe l'image du kart et ses réglages d'accélération, de braquage, d'adhérence et de traînée."""
     name: str
     filename: str
     acceleration: float

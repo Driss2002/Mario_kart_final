@@ -16,7 +16,7 @@ class Checkpoint(Block):
     """Point de passage identifié du circuit."""
 
     def __init__(self, checkpoint_id: int):
-        "Initie une instance de la classe\n\nParameters\n----------------\ncheckpoint_id:int --> l'indice du chackpoint"
+        """Enregistre le numéro du checkpoint."""
         self.checkpoint_id = checkpoint_id
 
     def get_type(self) -> str:
@@ -34,7 +34,7 @@ class Spawn(Block):
     """Position de départ d'un joueur."""
 
     def __init__(self, player_id: int, angle: float = 0.0):
-        "Initie une instance de la classe\n\nParameters\n----------------\nplayer_id:int --> l'indice de la voiture (le joueur)\nangle:float --> l'angle de la voiture"
+        """Associe la position de départ à un joueur et fixe son orientation en degrés."""
         self.player_id = player_id
         self.angle = angle
 
@@ -46,7 +46,7 @@ class Boost(Block):
     """Bloc permettant d'augmenter la vitesse."""
 
     def __init__(self, multiplier: float = 1.5):
-        "Initie une instance de la classe\n\nParameters\n-----------------\nmultiplier:float --> l'augmentation de vitesse"
+        """Enregistre le multiplicateur de vitesse du boost."""
         self.multiplier = multiplier
 
     def get_type(self) -> str:
