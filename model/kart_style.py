@@ -7,7 +7,19 @@ import pygame
 
 @dataclass(frozen=True)
 class KartStyle:
-    """Regroupe l'image du kart et ses réglages d'accélération, de braquage, d'adhérence et de traînée."""
+    """
+    Représente une voiture
+    
+    Parameters
+    ---------------
+    acceleration:float --> le coefficient l'accélération de la voiture
+    air_drag:float --> la trainée que subie la voiture
+    filename:str --> le nom du fichier contenant l'image représentant la voiture
+    grip:float --> le coefficient d'accroche sur un terrain dûe à la voiture (des pneus)
+    name:str --> le nom de la voiture
+    steering:float --> le coefficient représentant la capacité à tourner de la voiture
+    """
+    
     name: str
     filename: str
     acceleration: float
@@ -27,7 +39,18 @@ KART_DIR = Path(__file__).resolve().parents[1] / "assets" / "karts"
 
 @lru_cache(maxsize=6)
 def draw_kart(style_index: int, player_id: int) -> pygame.Surface:
-    """Recadre et centre l'image du kart, puis ajoute le repère du joueur."""
+    """
+    Dessine la voiture
+    
+    Parameters
+    ------------
+    style_index:int --> l'indice de la voiture
+    player_id:int --> l'indice du joueur associé à la voiture
+    
+    Output
+    -------------
+    pygame.Surface --> la surface pygame à tracer sur l'écran qui représente la voiture
+    """
     style = KART_STYLES[style_index]
     image = pygame.image.load(KART_DIR / style.filename).convert_alpha()
     image = image.subsurface(image.get_bounding_rect(min_alpha=16))

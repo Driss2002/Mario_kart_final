@@ -10,20 +10,12 @@ from model.kart_style import KART_STYLES
 if TYPE_CHECKING:
     from model.game_model import GameModel
 
-def dx(traction,friction,angle,speed):
-    angle = m.radians(angle)
-    return traction*m.cos(angle)*speed*(1-friction)/c.FPS
-
-def dy(traction,friction,angle,speed):
-    angle = m.radians(angle)
-    return traction*m.sin(angle)*speed*(1-friction)/c.FPS
-
 class Car:
     """
     Représente une voiture d'un joueur
     
     Attributes
-   
+    ----------------
     x:float --> position selon l'axe des x (quelle colonne) de la voiture
     y:float --> position selon l'axe des y (quelle ligne) de la voiture
     speed:float --> la vitesse de la voiture
@@ -35,7 +27,7 @@ class Car:
         Initialisation de la voiture
         
         Parameters
-       
+        ----------------
         start_col:int --> la colonne de départ de la voiture
         start_row:int --> la ligne de départ de la voiture
         start_angle:float --> l'angle de départ en radians, angle de 0 lorsque la voiture est
@@ -57,43 +49,36 @@ class Car:
         Met à jour la vitesse de la voiture après accélération 
         en appuyant sur la touche du clavier correspondante
         """
-        step = c.CAR_ACCELERATION * self.kart_style.acceleration
-        self.speed = min(c.MAX_SPEED, self.speed + step)
-
+        k = self.kart_style.acceleration
+        self.speed += k*c.CAR_ACCELERATION if self.speed + k*c.CAR_ACCELERATION <= c.MAX_SPEED else 0
     
     def decelerate(self) -> None:
-        """Freine le kart ou le fait reculer quand il est presque à l'arrêt."""
-        if self.speed > 0.0:
-            brake_step = 2.0
-            if self.drifting:
-                brake_step *= 0.45
-
-            self.speed = max(0.0, self.speed - brake_step)
-            return
-
-        reverse_acceleration = 1.5
-        max_reverse_speed = 45.0
-        self.speed = max(-max_reverse_speed, self.speed - reverse_acceleration)
+        """
+        Met à jour la vitesse de la voiture après décélération
+        en appuyant sur la touche de clavier correspondante
+        """
+        k = self.kart_style.acceleration
+        self.speed -= k*c.CAR_ACCELERATION if self.speed - k*c.CAR_ACCELERATION > -c.MAX_SPEED else 0
     
     def turn_left(self) -> None:
-        """Oriente le kart vers la gauche, avec un braquage réduit en dérapage."""
-        steering = c.CAR_ANGLE * self.kart_style.steering
-        if self.drifting:
-            steering *= 0.70
-        self.angle -= steering
+        """
+        Met à jour l'angle de la voiture quand le joueur tourne à gauche
+        """
+        self.angle -= c.CAR_ANGLE * self.kart_style.steering
 
     def turn_right(self) -> None:
-        """Oriente le kart vers la droite, avec un braquage réduit en dérapage."""
-        steering = c.CAR_ANGLE * self.kart_style.steering
-        if self.drifting:
-            steering *= 0.70
-        self.angle += steering
+        """
+        Met à jour l'angle de la voiture quand le joueur tourne à droite
+        """
+        self.angle += c.CAR_ANGLE * self.kart_style.steering
         
     def use_item(self) -> None:
         None
 
     def update_position(self) -> None:
-        """Calcule le déplacement selon le terrain et vérifie les collisions tout au long du trajet."""
+        """
+        Met à jour la position de la voiture
+        """
         circuit = self.model.circuit
         terrain = TERRAIN_INSTANCES.get(
             circuit.get_terrain_at(self.x, self.y, bridge_lane=self.bridge_lane)
@@ -114,7 +99,7 @@ class Car:
         self.velocity = self.velocity.lerp(target_velocity, response)
 
         displacement = self.velocity / c.FPS
-       
+        # Vérifie aussi les pixels intermédiaires des murets fins.
         steps = max(1, m.ceil(displacement.length()))
         start_x, start_y = self.x, self.y
 
@@ -126,7 +111,7 @@ class Car:
             terrain = circuit.get_terrain_at(next_x, next_y, bridge_lane=lane)
 
             if terrain == c.MUR:
-                recul = 10  
+                recul = 10  # Pixels dans le repère du circuit.
 
                 if displacement.length_squared() > 0:
                     direction_recul = -displacement.normalize()
@@ -159,9 +144,12 @@ class Car:
     def build_sprite(self) -> pygame.Surface:
         """
         Construit le visuel de la voiture
+        
+        Output
+        ------------
         pygame.Surface --> Une surface de pygame représentant la voiture
         """
-        
+        #à faire : un joli visuel
         surf = pygame.Surface((c.CAR_WIDTH, c.CAR_HEIGHT), pygame.SRCALPHA)
         pygame.draw.rect(surf, (255, 0, 0), (0, 0, c.CAR_WIDTH, c.CAR_HEIGHT), border_radius=5)
         return surf
@@ -169,11 +157,14 @@ class Car:
     def get_rotated_sprite(self) -> tuple[pygame.Surface, pygame.Rect]:
         """
         Oriente la voiture selon son angle (défini dans l'initialisation)
+        
+        Output
+        ------------
         tuple:
             pygame.Surface --> surface pygame représentant la voiture orientée selon son angle
             pygame.Rect --> la place dans le damier du jeu que la voiture occupe
         """
-        
+        #à voir si la voiture est un rectangle ou pas
         
         rotated = pygame.transform.rotate(self.sprite, -self.angle - 90)
         rect = rotated.get_rect(center=(int(self.x), int(self.y)))

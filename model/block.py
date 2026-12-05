@@ -1,10 +1,10 @@
-
-
 from abc import ABC, abstractmethod
 
 
 class Block(ABC):
-    """Classe abstraite des blocs du circuit."""
+    """
+    Classe abstraite des blocs du circuit.
+    """
 
     @abstractmethod
     def get_type(self) -> str:
@@ -13,11 +13,23 @@ class Block(ABC):
 
 
 class Checkpoint(Block):
-    """Point de passage identifié du circuit."""
+    """
+    Représente un checkpoint
+    
+    Attributes
+    --------------
+    checkpoint_id:int --> l'indice du checkpoint
+    """
 
     def __init__(self, checkpoint_id: int):
-        """Enregistre le numéro du checkpoint."""
-        self.checkpoint_id = checkpoint_id
+        """
+        Initie une instance de la classe
+        
+        Parameters
+        ----------------
+        checkpoint_id:int --> l'indice du chackpoint
+        """
+        self.checkpoint_id:int = checkpoint_id
 
     def get_type(self) -> str:
         return "checkpoint"
@@ -31,22 +43,48 @@ class FinishLine(Block):
 
 
 class Spawn(Block):
-    """Position de départ d'un joueur."""
+    """
+    Position de départ d'un joueur
+    
+    Attributes
+    --------------
+    player_id:int --> l'indice de la voiture (joueur) concernée
+    angle:float --> l'angle de la voiture
+    """
 
     def __init__(self, player_id: int, angle: float = 0.0):
-        """Associe la position de départ à un joueur et fixe son orientation en degrés."""
-        self.player_id = player_id
-        self.angle = angle
+        """
+        Initie une instance de la classe
+        
+        Parameters
+        ----------------
+        player_id:int --> l'indice de la voiture (le joueur)
+        angle:float --> l'angle de la voiture
+        """
+        self.player_id:int = player_id
+        self.angle:int = angle
 
     def get_type(self) -> str:
         return "spawn"
 
 
 class Boost(Block):
-    """Bloc permettant d'augmenter la vitesse."""
+    """
+    Bloc permettant d'augmenter la vitesse
+    
+    Attributes
+    ----------------
+    multiplier:float --> le coefficient correspondant à l'augmentation de vitesse
+    """
 
     def __init__(self, multiplier: float = 1.5):
-        """Enregistre le multiplicateur de vitesse du boost."""
+        """
+        Initie une instance de la classe
+        
+        Parameters
+        -----------------
+        multiplier:float --> l'augmentation de vitesse
+        """
         self.multiplier = multiplier
 
     def get_type(self) -> str:
