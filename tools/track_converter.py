@@ -8,29 +8,21 @@ import pygame
 from constants import GRID_COLS, GRID_ROWS, TILE_SIZE
 
 
-# Couleurs de référence de tous les types (définis dans constants.py)
-references = [couleur for (_,couleur,_) in TERRAIN_REFERENCES]
-TERRAIN_NAMES = tuple(nom for (nom,_,_) in TERRAIN_REFERENCES)
-# La grille de tuiles (physique actuelle) ne connaît que les 6 premiers types
+
+references = [couleur for (nom, couleur, debug) in TERRAIN_REFERENCES]
+TERRAIN_NAMES = tuple(nom for (nom, couleur, debug) in TERRAIN_REFERENCES)
+
 NB_TYPES_TUILES = VIDE + 1
 
-def convert_track_pixels(image: pygame.Surface, size=(GRID_COLS * TILE_SIZE, GRID_ROWS * TILE_SIZE)) -> list[list[tuple[int,int,int]]]:
+def convert_track_pixels(image: pygame.Surface, size=(GRID_COLS * TILE_SIZE, GRID_ROWS * TILE_SIZE)):
+    """Retourne une carte : liste de lignes (bytes), un indice de terrain par pixel.
+
+    L'image est d'abord ramenée à la taille de l'écran (sans mélange de couleurs),
+    donc carte[y][x] correspond directement au pixel (x, y) affiché.
     """
-    convertie une surface pygame en une grille de couleur
-    
-    Parameters
-    ----------------
-    image:pygame.Surface --> la surface à convertir
-    size:tuple[int,int] --> la taille de la grille à renvoyer
-    
-    Output
-    ----------------
-    list[list[tuple[int,int,int]]] --> une grille de taille size dont chaque case contient une case 
-                                    correspondant à une couleur rgb
-    """
-    image = pygame.transform.scale(image, size)
+    image = pygame.transform.scale(image, size)  
     largeur, hauteur = size
-    cache = {}#{couleur:indice}, pour ne calculer chaque couleur qu'une fois
+    cache = {}   
     carte = []
     for y in range(hauteur):
         ligne = bytearray(largeur)
@@ -47,19 +39,7 @@ def convert_track_pixels(image: pygame.Surface, size=(GRID_COLS * TILE_SIZE, GRI
 
 
 def convert_track(track: str | Path | pygame.Surface) -> list[list[int]]:
-    """
-    Associe à chaque tuile la couleur de référence la plus proche.
-    
-    Parameters
-    ----------------
-    track:str | Path | pygame.Surface --> le nom du circuit, le chemin vers l'image représentant le circuit,
-                                        ou la surface pygame représentant le circuit
-    
-    Output
-    ----------------
-    list[list[int]] --> une grille de la taille du circuit, contenant l'indice de la couleur de
-                        réference la plus proche de la couleur de chaque case
-    """
+    """Associe à chaque tuile la couleur de référence la plus proche."""
     image = track if isinstance(track, pygame.Surface) else pygame.image.load(track)
     resized = pygame.transform.smoothscale(
         image, (GRID_COLS * TILE_SIZE, GRID_ROWS * TILE_SIZE)

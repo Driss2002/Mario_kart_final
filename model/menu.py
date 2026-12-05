@@ -1,107 +1,86 @@
 import os
 from abc import ABC, abstractmethod
+
 from constants import GameState
 from model.kart_style import KART_STYLES
+
 
 TRACKS_DIRECTORY = "assets/tracks"
 
 
 def texture_path(track_path: str):
-    """Image affichée d'un circuit : sa texture si elle existe, sinon la carte elle-même"""
-    texture = os.path.splitext(track_path)[0] + "_texture.png"  #"xx_nom.png" devient "xx_nom_texture.png"
+    """Renvoie la texture du circuit si elle existe, sinon l'image de la carte."""
+    texture = os.path.splitext(track_path)[0] + "_texture.png"
     if os.path.exists(texture):
         return texture
     return track_path
 
 
 def track_name(file_name: str):
-    """Nom affiché d'un circuit : "01_test_track.png" donne "Test track" """
+    """Transforme un nom de fichier comme 01_test_track.png en Test track."""
     name = os.path.splitext(file_name)[0]
     number, _, rest = name.partition("_")
-    if number.isdigit() and rest:  #On retire le numéro d'ordre s'il y en a un
+    if number.isdigit() and rest:
         name = rest
     return name.replace("_", " ").capitalize()
 
 
 class Menu(ABC):
-    """
-    Classe pour un menu générique
-    
-    Attributes
-    ----------------
-    game_model:GameModel --> le model du jeu
-    options:list[str] --> liste des options affichées sur les boutons du menu
-    selected:int --> index du bouton selectionné
-    """
+    """Définit les commandes communes aux menus du jeu."""
 
     title: str = ""
 
     def __init__(self, game_model, options: list[str]):
-        """
-        Crée le menu à partir du modèle et de ses options
-        
-        Parameters
-        ---------------
-        game_model:GameModel --> le modèle du jeu
-        options:list[str] --> les options
-        """
-        self.game_model = game_model  #Modèle sur lequel agit le menu (pour changer d'état, lancer la course...)
-        self.options = options  #Textes affichés sur les boutons
-        self.selected = 0  #On commence dans la liste de choix au premier, donc 0 de la liste
+        """Enregistre le modèle et les options, puis sélectionne la première."""
+        self.game_model = game_model
+        self.options = options
+        self.selected = 0
 
     def move(self, delta: int):
-        """
-        Déplacement du curseur dans la liste d'options du menu
-        
-        Parameters
-        ----------------
-        delta:int --> la différence d'indices entre l'option souhaitée et l'option selectionnée
-        """
-        self.selected = (self.selected + delta) % len(self.options)#On fait ça pour gérer le bouclage : quand on arrive à la dernière option, continuer refait passer sur la première
+        """Déplace la sélection en rebouclant aux extrémités de la liste."""
+        self.selected = (self.selected + delta) % len(self.options)
 
     @abstractmethod
     def select(self):
-        """ Action de la touche Entrée """
+        """Valide l'option sélectionnée."""
 
     @abstractmethod
     def back(self):
-        """Action de la touche Echap """
+        """Exécute l'action associée à la touche Échap."""
 
     def preview_path(self):
-        """Image d'aperçu de l'option sélectionnée, aucune par défaut"""
-        return None  #Seul TrackMenu la redéfinit
+        """Indique qu'aucune image d'aperçu n'est prévue par défaut."""
+        return None
 
 
 class MainMenu(Menu):
-    """Menu principal : jouer ou quitter (penser à rajouter une option keybinds si on veut rajouter la possibilité de choisir ses touches) """
+    """Menu principal pour commencer une partie ou quitter le jeu."""
 
     title = "Jeu de course 2D"
 
     def __init__(self, game_model):
-        super().__init__(game_model, ["Jouer", "Quitter"])  #Appelle le constructeur de Menu avec les options de ce menu
+        """Crée le menu avec les options Jouer et Quitter."""
+        super().__init__(game_model, ["Jouer", "Quitter"])
 
     def select(self):
-        if self.selected == 0:  #Option "Jouer"
+        """Ouvre le choix du circuit ou quitte le jeu selon l'option choisie."""
+        if self.selected == 0:
             self.game_model.change_state(GameState.TRACK_SELECT)
-        else:  #Option "Quitter" : le modèle ne ferme pas le jeu lui-même, il passe en QUIT et le contrôleur s'en charge
+        else:
             self.game_model.change_state(GameState.QUIT)
 
     def back(self):
-        self.game_model.change_state(GameState.QUIT)  #Echap dans le menu principal quitte le jeu
+        """Quitte le jeu depuis le menu principal."""
+        self.game_model.change_state(GameState.QUIT)
 
 
 class TrackMenu(Menu):
-    """
-    Choix du circuit parmi les cartes du dossier des circuits
-    
-    Attributes
-    ----------------
-    tracks:list[path] --> liste d'image correspondant à des circuits
-    """
+    """Présente les circuits disponibles dans le dossier des cartes."""
 
     title = "Choix du circuit"
 
     def __init__(self, game_model):
+        """Liste les circuits qui ont une image PNG et un fichier JSON associé."""
         names = sorted(
             name
             for name in os.listdir(TRACKS_DIRECTORY)
@@ -117,26 +96,23 @@ class TrackMenu(Menu):
         super().__init__(game_model, [track_name(n) for n in names])
 
     def select(self):
+        """Ouvre le choix des karts pour le circuit sélectionné."""
         self.game_model.choose_karts(self)
+
     def back(self):
+        """Revient au menu principal."""
         self.game_model.change_state(GameState.MENU)
 
     def preview_path(self):
+        """Renvoie le chemin de l'image d'aperçu du circuit sélectionné."""
         return texture_path(self.tracks[self.selected])
-    
+
+
 class KartMenu(Menu):
-    """
-    Choix de la voiture 
-    
-    Attributes
-    --------------
-    track_menu:TrackMenu --> le menu correspondant au choix du circuit
-    track_path:str | Path --> le nom ou le chemin vers le fichier .png représentant le circuit
-    player_id:int --> l'indice du joueur
-    first_choice:int --> 
-    """
-    
+    """Mémorise le circuit choisi et permet aux deux joueurs de choisir leur kart à tour de rôle."""
+
     def __init__(self, track_menu: TrackMenu):
+        """Récupère le circuit sélectionné et commence par le joueur 1."""
         super().__init__(track_menu.game_model, [style.name for style in KART_STYLES])
         self.track_menu = track_menu
         self.track_path = track_menu.tracks[track_menu.selected]
@@ -145,9 +121,11 @@ class KartMenu(Menu):
 
     @property
     def title(self):
+        """Indique dans le titre quel joueur choisit son kart."""
         return f"Choix du kart — J{self.player_id}"
 
     def select(self):
+        """Mémorise le premier choix et lance la course après le second."""
         if self.player_id == 1:
             self.first_choice = self.selected
             self.player_id = 2
@@ -158,6 +136,7 @@ class KartMenu(Menu):
         self.game_model.load_circuit(self.track_path)
 
     def back(self):
+        """Revient au choix du joueur 1 ou au menu des circuits."""
         if self.player_id == 2:
             self.player_id = 1
             self.selected = self.first_choice
@@ -167,18 +146,21 @@ class KartMenu(Menu):
 
 
 class PauseMenu(Menu):
-    """Pause : reprendre la course ou revenir au menu principal"""
+    """Menu qui permet de reprendre ou de quitter la course en cours."""
 
     title = "Pause"
 
     def __init__(self, game_model):
+        """Prépare les options Reprendre et Menu principal."""
         super().__init__(game_model, ["Reprendre", "Menu principal"])
 
     def select(self):
-        if self.selected == 0:  #Option "Reprendre" : la course repart là où elle était
+        """Reprend la course ou revient au menu principal selon le choix."""
+        if self.selected == 0:
             self.game_model.change_state(GameState.RACING)
-        else:  #Option "Menu principal" : la course est abandonnée
+        else:
             self.game_model.change_state(GameState.MENU)
 
     def back(self):
-        self.game_model.change_state(GameState.RACING)  #Echap en pause reprend la course
+        """Reprend la course depuis le menu de pause."""
+        self.game_model.change_state(GameState.RACING)

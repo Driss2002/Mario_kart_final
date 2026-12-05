@@ -12,6 +12,7 @@ from constants import FPS
 class GameView:
 
     def __init__(self, screen: pygame.Surface):
+        """Prépare les surfaces et charge les images utilisées à l'écran."""
         self.screen = screen
         self.font = pygame.font.SysFont("Arial", 24)
         self.title_font = pygame.font.SysFont("Arial", 52, bold=True)
@@ -48,6 +49,7 @@ class GameView:
         self._preview_changed_at = 0
 
     def draw(self, model: GameModel) -> None:
+        """Affiche l'écran correspondant à l'état actuel du jeu."""
         self.screen.fill(COLOR_BG)
 
         if model.state == GameState.RACING:
@@ -63,6 +65,7 @@ class GameView:
         pygame.display.flip()
 
     def _draw_menu(self, model: GameModel) -> None:
+        """Dessine le menu actif et l'aperçu du circuit ou du kart."""
         menu = model.menu
         state = model.state
         width, height = self.screen.get_size()
@@ -185,6 +188,7 @@ class GameView:
         return self._menu_images[key]
 
     def _draw_racing_fitted(self, model: GameModel) -> None:
+        """Ajuste l'image de la course à la taille de l'écran."""
         circuit = model.circuit
         if circuit is None:
             return
@@ -216,6 +220,7 @@ class GameView:
 
 
     def _blit_star_kart(self, sprite, rect, frames):
+        """Dessine le kart avec un liseré coloré tant que l'étoile est active."""
         if frames <= 0:
             self.screen.blit(sprite, rect)
             return
@@ -228,23 +233,23 @@ class GameView:
         )
         color = colors[(frames // 5) % len(colors)]
 
-        # Crée une silhouette colorée à partir du sprite déjà tourné.
+        
         silhouette = sprite.copy()
         silhouette.fill((0, 0, 0, 255), special_flags=pygame.BLEND_RGBA_MULT)
         silhouette.fill((*color, 0), special_flags=pygame.BLEND_RGBA_ADD)
 
-        # Décale la silhouette de quelques pixels pour former le liseré.
+        
         silhouette.set_alpha(35)
         for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2)):
             self.screen.blit(silhouette, rect.move(dx, dy))
 
-        # Laisse les détails du kart visibles sous le scintillement.
+        
         self.screen.blit(sprite, rect)
         silhouette.set_alpha(55 + 12 * (frames % 5))
         self.screen.blit(silhouette, rect)
 
     def _draw_racing(self, model: GameModel) -> None:
-
+        """Dessine le circuit, les objets, les karts et les informations de course."""
         circuit = model.circuit
         if circuit is None:
             return
@@ -409,7 +414,7 @@ class GameView:
     def _draw_terrain_debug(self, circuit):
         """Dessine la carte des terrains en couleurs vives semi-transparentes (touche F1)."""
         if self._debug_overlay is None or self._debug_circuit is not circuit:
-            # on construit l'image une seule fois par circuit (4 octets RGBA par pixel)
+            
             couleurs = [bytes(debug) + bytes([110]) for (nom, ref, debug) in TERRAIN_REFERENCES]
             donnees = bytearray()
             for ligne in circuit.terrain_map:
@@ -427,6 +432,7 @@ class GameView:
         return pygame.Rect(left, top, right - left + 1, bottom - top + 1)
 
     def _draw_finish_line(self, circuit):
+        """Dessine le damier de la ligne d'arrivée."""
         if circuit.finish_area is None:
             return
 
@@ -438,7 +444,7 @@ class GameView:
         length = rect.height if vertical else rect.width
         thickness = rect.width if vertical else rect.height
 
-        # Deux rangées de cases entières sur toute la largeur de la piste.
+       
         rows = 2
         columns = max(4, round(length / max(1, thickness / rows)))
         pattern = pygame.Surface((length, thickness))
@@ -460,6 +466,7 @@ class GameView:
         self.screen.blit(pattern, rect.topleft)
 
     def _draw_flag(self, x, y, number):
+        """Dessine un drapeau avec le numéro du checkpoint."""
         pygame.draw.ellipse(self.screen, (36, 34, 39), (x - 6, y - 3, 12, 6))
 
         banner = [
@@ -481,6 +488,7 @@ class GameView:
         self.screen.blit(label, label.get_rect(center=(x + 14, y - 22)))
 
     def _draw_checkpoints(self, circuit):
+        """Affiche les repères visuels des checkpoints du circuit."""
         for checkpoint in circuit.checkpoint_areas:
             if "line" in checkpoint:
                 start, end = [
@@ -513,6 +521,7 @@ class GameView:
                 self._draw_flag(x, y, checkpoint["id"])
 
     def _draw_boosts(self, circuit):
+        """Dessine les chevrons jaunes dans les zones de boost."""
         if not hasattr(self, "_boost_glow"):
             size = (64, 40)
             self._boost_glow = pygame.Surface(size, pygame.SRCALPHA)
