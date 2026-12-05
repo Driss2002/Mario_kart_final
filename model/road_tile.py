@@ -34,6 +34,7 @@ class Terrain:
     """Classe parente des différents type de terrain"""
 
     def __init__(self, traction, grip, drift_friction):
+        'Initie une instance de la classe du terrain de type route\n\nParameters\n----------------\ntraction:float --> le coefficitien de traction\ngrip:float --> le coefficient de grip\ndrift_friction:float --> le coefficient de drift'
         self.traction = traction
         self.grip = grip
         self.drift_friction = drift_friction

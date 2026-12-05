@@ -18,6 +18,7 @@ DEFAULT_TRACK = Path(__file__).resolve().parents[1] / "assets/tracks/03_mushroom
 
 class GameModel:
 
+    'Représente la gestion d\'une course : quel circuit on a choisi, quelle voiture, où elle commence, etc.\n\nAttributes\n----------------\ncar:Car --> la voiture choisie\ncircuit:Circuit --> le circuit choisi\ncircuit_texture:pygame.Surface --> la texture du terrain du circuit ?\n                                pourquoi c\'est pas dans le circuit ?\ndebug_terrain:bool --> ???\nkeybinds: list[dict[pygame.key.keycode: str]] --> les touches allouées à chaque joueur pour jouer\nkart_choices:tuple[int,int] --> le type de voiture de chaque joueur\nmenu:Menu --> le menu actuel, peut être le principal si pas encore dans une partie, \n            le menu des choix de circuit, le menu de la partie,...\nstate:str --> La page du jeu à laquelle on se trouve : peut être "Menu", "Loading", "Pause", \n                    ou autres (voir constants.py classe GameState)'
     def __init__(self):
         """Prépare les réglages des deux joueurs et ouvre le menu principal."""
         self.circuit: Circuit | None = None

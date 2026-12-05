@@ -6,6 +6,7 @@ from controller.audio_controller import AudioController
 
 
 class ItemBox:
+    "Représente les items\n\nAttributs\n--------------\nis_active:bool --> si True, l'item est effectif\nrect:pygame.Rect --> la surface de l'item\nrespawn_player:None --> détermine si l'item est présent ou non sur le circuit\nrespawn_delay:int --> Temps d'attente avant la réapparition de l'item après consommation (en ms)"
     def __init__(self, x: float, y: float, size=32):
         """Centre la zone de collision en (x, y) et charge l'image de la boîte."""
         self.rect = pygame.Rect(x, y, size, size)
